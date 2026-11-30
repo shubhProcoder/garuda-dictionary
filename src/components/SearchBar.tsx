@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityProps,
@@ -5,13 +6,12 @@ import {
   Keyboard,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { useReducedMotion, motionDurations } from '../theme/motion';
-import { ThemeColors, borderRadius, colors as defaultColors, spacing, typography } from '../theme/tokens';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
+import { ThemeColors, borderRadius, spacing, typography } from '../theme/tokens';
 
 export interface SearchBarProps extends AccessibilityProps {
   value: string;
@@ -20,6 +20,8 @@ export interface SearchBarProps extends AccessibilityProps {
   placeholder?: string;
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -29,6 +31,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   placeholder = 'Search dharma, धर्म or duty...',
   autoFocus = false,
   onSubmitEditing,
+  onFocus,
+  onBlur,
   ...accessibilityProps
 }) => {
   const { colors } = useTheme();
@@ -36,29 +40,35 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [isFocused, setIsFocused] = useState(false);
-  const clearButtonOpacity = useRef(new Animated.Value(value.length > 0 ? 1 : 0)).current;
+  const hasText = value.length > 0;
+  const clearAnim = useRef(new Animated.Value(hasText ? 1 : 0)).current;
 
   useEffect(() => {
-    const hasText = value.length > 0;
     if (isReducedMotion) {
-      clearButtonOpacity.setValue(hasText ? 1 : 0);
+      clearAnim.setValue(hasText ? 1 : 0);
       return;
     }
-    const anim = Animated.timing(clearButtonOpacity, {
+    const anim = Animated.timing(clearAnim, {
       toValue: hasText ? 1 : 0,
       duration: motionDurations.fast,
+      easing: motionCurves.easeOut,
       useNativeDriver: true,
     });
     anim.start();
     return () => {
       anim.stop();
     };
-  }, [value, isReducedMotion, clearButtonOpacity]);
+  }, [hasText, isReducedMotion, clearAnim]);
 
   const handleSubmit = () => {
     Keyboard.dismiss();
     onSubmitEditing?.();
   };
+
+  const clearScale = clearAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.92, 1],
+  });
 
   return (
     <View
@@ -68,9 +78,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       ]}
       {...accessibilityProps}
     >
-      <Text style={styles.searchIcon} aria-hidden>
-        ⌕
-      </Text>
+      <MaterialIcons
+        name="search"
+        size={21}
+        color={isFocused ? colors.primaryCobalt : colors.muted}
+        style={styles.searchIcon}
+      />
       <TextInput
         style={styles.input}
         value={value}
@@ -83,12 +96,23 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         accessibilityLabel="Search Hindi words in Devanagari, Roman, or English"
         accessibilityRole="search"
         returnKeyType="search"
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
+        onFocus={() => {
+          setIsFocused(true);
+          onFocus?.();
+        }}
+        onBlur={() => {
+          setIsFocused(false);
+          onBlur?.();
+        }}
         onSubmitEditing={handleSubmit}
       />
-      {value.length > 0 && (
-        <Animated.View style={{ opacity: clearButtonOpacity }}>
+      {hasText && (
+        <Animated.View
+          style={{
+            opacity: clearAnim,
+            transform: isReducedMotion ? [] : [{ scale: clearScale }],
+          }}
+        >
           <Pressable
             onPress={onClear}
             style={({ pressed }) => [
@@ -99,7 +123,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             accessibilityRole="button"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text style={styles.clearIcon}>×</Text>
+            <MaterialIcons name="close" size={18} color={colors.muted} />
           </Pressable>
         </Animated.View>
       )}
@@ -110,31 +134,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 function createStyles(themeColors: ThemeColors) {
   return StyleSheet.create({
     container: {
-      minHeight: 56,
+      minHeight: 50,
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: themeColors.elevatedSurface,
       borderColor: themeColors.line,
       borderWidth: 1,
-      borderRadius: borderRadius.md,
+      borderRadius: borderRadius.md + 2,
       paddingHorizontal: spacing.md,
       gap: spacing.sm,
-      shadowColor: '#28281c',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.05,
-      shadowRadius: 12,
-      elevation: 2,
     },
     containerFocused: {
       borderColor: themeColors.primaryCobalt,
-      shadowColor: themeColors.primaryCobalt,
-      shadowOpacity: 0.12,
-      shadowRadius: 8,
+      borderWidth: 1.5,
     },
     searchIcon: {
-      fontSize: 22,
-      color: themeColors.primaryCobalt,
-      fontWeight: 'bold',
+      flexShrink: 0,
     },
     input: {
       flex: 1,
@@ -142,21 +157,19 @@ function createStyles(themeColors: ThemeColors) {
       color: themeColors.primaryText,
       paddingVertical: spacing.sm,
       minHeight: 44,
-    },
+      outlineWidth: 0,
+    } as any,
     clearButton: {
-      width: 36,
-      height: 36,
+      width: 28,
+      height: 28,
       borderRadius: borderRadius.pill,
+      backgroundColor: themeColors.paperDeep,
       justifyContent: 'center',
       alignItems: 'center',
     },
     clearButtonPressed: {
-      backgroundColor: themeColors.paperDeep,
-    },
-    clearIcon: {
-      fontSize: 22,
-      color: themeColors.muted,
-      lineHeight: 22,
+      backgroundColor: themeColors.pressedSurface,
+      transform: [{ scale: 0.94 }],
     },
   });
 }

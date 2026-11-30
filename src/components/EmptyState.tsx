@@ -1,26 +1,26 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { useReducedMotion, motionDurations } from '../theme/motion';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
 
-const SUGGESTIONS = ['dharma', 'धर्म', 'shiksha', 'karma', 'bhaasha'];
-
 export interface EmptyStateProps {
-  type: 'no_matches' | 'no_saved' | 'no_history';
+  type?: 'no_matches' | 'no_saved' | 'no_history';
   onClearSearch?: () => void;
-  /** The query that produced no results – shown as an echo */
   query?: string;
-  /** Called when user taps a suggested example query */
-  onSelectSuggestion?: (q: string) => void;
+  onSelectSuggestion?: (suggestion: string) => void;
   title?: string;
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
 }
 
+// Verified entries in src/data/entries.json
+const SUGGESTIONS = ['dharma', 'धर्म', 'shiksha', 'karma', 'bhaasha'];
+
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  type,
+  type = 'no_matches',
   onClearSearch,
   query,
   onSelectSuggestion,
@@ -42,6 +42,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     const anim = Animated.timing(fadeAnim, {
       toValue: 1,
       duration: motionDurations.collapse,
+      easing: motionCurves.easeOut,
       useNativeDriver: true,
     });
     anim.start();
@@ -53,8 +54,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const isNoMatches = type === 'no_matches';
   const isNoSaved = type === 'no_saved';
   const isNoHistory = type === 'no_history';
-
-  const defaultSymbol = isNoHistory ? '◷' : '∅';
 
   const defaultKicker = isNoMatches
     ? 'NO MATCHES FOUND'
@@ -69,7 +68,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     : 'Your search history is empty.';
 
   const defaultDescription = isNoMatches
-    ? 'Try a shorter spelling, remove a vowel, or search in देवनागरी or English.'
+    ? query?.trim()
+      ? `No entry matched "${query.trim()}". Try a shorter spelling, drop extra vowels, or search in देवनागरी or English.`
+      : 'Try a shorter spelling, drop extra vowels, or search in देवनागरी or English.'
     : isNoSaved
     ? 'Save words while exploring Garuda and they will appear here.'
     : 'Your recent dictionary searches will appear here.';
@@ -87,18 +88,26 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       style={[styles.container, { opacity: fadeAnim }]}
       accessibilityLiveRegion="polite"
     >
-      <Text style={styles.symbol} aria-hidden>
-        {defaultSymbol}
-      </Text>
-      <Text style={styles.kicker}>
-        {defaultKicker}
-      </Text>
-      <Text style={styles.title}>
-        {title || defaultTitle}
-      </Text>
-      <Text style={styles.description}>
-        {description || defaultDescription}
-      </Text>
+      {/* Editorial Specimen Empty Glyph Artwork (no emoji, pure native geometry) */}
+      <View style={styles.emblemWrap} accessibilityElementsHidden>
+        <View style={styles.specimenBox}>
+          <View style={styles.specimenRule} />
+          <Text style={styles.specimenWord}>
+            {isNoHistory ? 'इति' : isNoSaved ? 'स्मृति' : 'शब्द'}
+          </Text>
+        </View>
+        <View style={[styles.statusBadge, isNoMatches ? styles.amberBadge : styles.cobaltBadge]}>
+          <MaterialIcons
+            name={isNoHistory ? 'history' : isNoSaved ? 'bookmark-outline' : 'search-off'}
+            size={14}
+            color={isNoMatches ? colors.warningAmber : colors.primaryCobalt}
+          />
+        </View>
+      </View>
+
+      <Text style={styles.kicker}>{defaultKicker}</Text>
+      <Text style={styles.title}>{title || defaultTitle}</Text>
+      <Text style={styles.description}>{description || defaultDescription}</Text>
 
       {handleAction && (
         <Pressable
@@ -117,10 +126,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </Pressable>
       )}
 
-      {/* Show example query chips only when no results for a search */}
       {isNoMatches && onSelectSuggestion && (
         <View style={styles.suggestionsContainer}>
-          <Text style={styles.suggestionsLabel}>Try instead:</Text>
+          <Text style={styles.suggestionsLabel}>Verified words to explore:</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -151,58 +159,107 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: {
-      paddingVertical: spacing.huge,
-      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.xxxl,
+      paddingHorizontal: spacing.lg,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    symbol: {
-      fontSize: 48,
-      color: colors.line,
+    emblemWrap: {
+      position: 'relative',
+      width: 76,
+      height: 60,
+      alignItems: 'center',
+      justifyContent: 'center',
       marginBottom: spacing.md,
+    },
+    specimenBox: {
+      width: 68,
+      height: 52,
+      borderRadius: borderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.elevatedSurface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingTop: spacing.xs,
+    },
+    specimenRule: {
+      width: 34,
+      height: 3,
+      borderRadius: borderRadius.xs,
+      backgroundColor: colors.primaryCobalt,
+      marginBottom: spacing.xs,
+    },
+    specimenWord: {
+      fontSize: typography.fontSize.subheading,
+      lineHeight: devanagariLineHeight(typography.fontSize.subheading),
+      color: colors.muted,
+      fontWeight: typography.fontWeight.bold,
+    },
+    statusBadge: {
+      position: 'absolute',
+      right: -2,
+      bottom: -2,
+      width: 24,
+      height: 24,
+      borderRadius: borderRadius.pill,
+      backgroundColor: colors.canvasPaper,
+      borderWidth: 1.5,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    amberBadge: {
+      borderColor: colors.warningAmber,
+    },
+    cobaltBadge: {
+      borderColor: colors.primaryCobalt,
     },
     kicker: {
       fontSize: typography.fontSize.badge,
-      color: colors.primaryCobalt,
+      color: colors.warningAmber,
       fontWeight: typography.fontWeight.bold,
       letterSpacing: 1.2,
       marginBottom: spacing.xs,
     },
     title: {
       fontSize: typography.fontSize.heading,
-      fontWeight: typography.fontWeight.medium,
+      fontWeight: typography.fontWeight.semibold,
       color: colors.primaryText,
       textAlign: 'center',
       marginBottom: spacing.sm,
     },
     description: {
-      fontSize: typography.fontSize.caption,
+      fontSize: typography.fontSize.body,
       color: colors.muted,
       textAlign: 'center',
-      lineHeight: 18,
-      maxWidth: 280,
+      lineHeight: 20,
+      maxWidth: 290,
     },
     clearButton: {
       marginTop: spacing.lg,
       minHeight: 44,
       paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.lg,
       justifyContent: 'center',
       alignItems: 'center',
-      borderBottomWidth: 1,
-      borderBottomColor: colors.primaryCobalt,
+      borderRadius: borderRadius.md,
+      backgroundColor: colors.paperDeep,
+      borderWidth: 1,
+      borderColor: colors.line,
     },
     clearButtonPressed: {
-      opacity: 0.65,
+      backgroundColor: colors.pressedSurface,
+      transform: [{ scale: 0.97 }],
     },
     clearButtonText: {
-      fontSize: typography.fontSize.caption,
+      fontSize: typography.fontSize.body,
       color: colors.primaryCobalt,
-      fontWeight: typography.fontWeight.bold,
+      fontWeight: typography.fontWeight.semibold,
     },
     suggestionsContainer: {
       marginTop: spacing.xl,
       alignItems: 'center',
+      width: '100%',
     },
     suggestionsLabel: {
       fontSize: typography.fontSize.caption,
@@ -226,6 +283,8 @@ function createStyles(colors: ThemeColors) {
     },
     suggestionChipPressed: {
       backgroundColor: colors.paperDeep,
+      borderColor: colors.primaryCobalt,
+      transform: [{ scale: 0.97 }],
     },
     suggestionText: {
       fontSize: typography.fontSize.body,

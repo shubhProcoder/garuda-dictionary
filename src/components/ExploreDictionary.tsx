@@ -1,32 +1,35 @@
 /**
- * ExploreDictionary
+ * ExploreDictionary — Ink & Specimen Folio ("Editorial Corpus Ledger")
  *
- * A compact section at the bottom of the idle discovery content that shows
- * a small curated sample of real dictionary entries and links to the Lexicon tab.
- *
- * Entries are selected with a stable offset so they differ from Word of the Day
- * and don't repeat the same words every time.
+ * Replaces multi-card horizontal boxes with an unboxed ledger separated by crisp
+ * hairline rules, directly on canvas paper, prioritizing Devanagari headwords
+ * alongside transliteration, primary meaning, POS tag, and synchronized bookmarking.
  */
 
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { DictionaryEntry } from '../types/dictionary';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
-import { ThemeColors, borderRadius, devanagariLineHeight, scaleDevanagari, spacing, typography } from '../theme/tokens';
+import { useBookmarks } from '../hooks/useBookmarks';
+import {
+  ThemeColors,
+  borderRadius,
+  devanagariLineHeight,
+  scaleDevanagari,
+  spacing,
+  typography,
+} from '../theme/tokens';
+import { DictionaryEntry } from '../types/dictionary';
 
 interface ExploreDictionaryProps {
   entries: DictionaryEntry[];
-  /** Navigate to the Lexicon tab */
   onViewAll: () => void;
-  /** Navigate to a word detail screen */
   onSelectEntry: (entry: DictionaryEntry) => void;
-  /** Word of the Day entry id – excluded from the sample to avoid duplication */
   excludeId?: number;
 }
 
 const SAMPLE_SIZE = 5;
 
-/** Deterministic stable offset: picks entries near the middle of the dataset. */
 function getSampleEntries(
   entries: DictionaryEntry[],
   excludeId: number | undefined,
@@ -35,7 +38,6 @@ function getSampleEntries(
   if (entries.length === 0) return [];
   const pool = excludeId !== undefined ? entries.filter((e) => e.id !== excludeId) : entries;
   if (pool.length === 0) return [];
-  // Start from roughly 1/3 through so we differ from WOTD (which starts at index 0 on day 0)
   const offset = Math.floor(pool.length / 3);
   const result: DictionaryEntry[] = [];
   for (let i = 0; i < count && i < pool.length; i++) {
@@ -52,6 +54,7 @@ export const ExploreDictionary: React.FC<ExploreDictionaryProps> = ({
 }) => {
   const { colors } = useTheme();
   const { devanagariScale } = useReadingSize();
+  const { isBookmarked, toggleBookmark } = useBookmarks();
   const styles = useMemo(() => createStyles(colors, devanagariScale), [colors, devanagariScale]);
 
   const sample = getSampleEntries(entries, excludeId, SAMPLE_SIZE);
@@ -59,9 +62,11 @@ export const ExploreDictionary: React.FC<ExploreDictionaryProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Section heading */}
+      {/* Section Heading */}
       <View style={styles.headerRow}>
-        <Text style={styles.heading} accessibilityRole="header">EXPLORE THE DICTIONARY</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          EXPLORE THE DICTIONARY
+        </Text>
         <Pressable
           onPress={onViewAll}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -76,43 +81,74 @@ export const ExploreDictionary: React.FC<ExploreDictionaryProps> = ({
         </Pressable>
       </View>
 
-      {/* Horizontal scroll of compact entry chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {sample.map((entry) => {
+      {/* Editorial Ledger List */}
+      <View style={styles.ledgerContainer}>
+        {sample.map((entry, idx) => {
           const cleanPos = entry.pos.replace(/\s*\([^)]*\)/g, '');
           const primaryMeaning = entry.meanings[0] ?? '';
+          const saved = isBookmarked(entry.id);
+          const isLast = idx === sample.length - 1;
+
           return (
             <Pressable
               key={entry.id}
-              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+              style={({ pressed }) => [
+                styles.ledgerRow,
+                !isLast && styles.ledgerRowBorder,
+                pressed && styles.ledgerRowPressed,
+              ]}
               onPress={() => onSelectEntry(entry)}
               accessibilityRole="button"
               accessibilityLabel={`${entry.headword}, ${entry.transliteration}, ${primaryMeaning}`}
             >
-              <Text style={styles.headword}>{entry.headword}</Text>
-              <Text style={styles.transliteration} numberOfLines={1}>
-                {entry.transliteration}
-              </Text>
-              <Text style={styles.meaning} numberOfLines={1}>
-                {primaryMeaning}
-              </Text>
-              <View style={styles.posBadge}>
-                <Text style={styles.posText}>{cleanPos}</Text>
+              <View style={styles.headwordCol}>
+                <Text style={styles.headword}>{entry.headword}</Text>
               </View>
+
+              <View style={styles.bodyCol}>
+                <View style={styles.metaTopRow}>
+                  <Text style={styles.transliteration} numberOfLines={1}>
+                    {entry.transliteration}
+                  </Text>
+                  <View style={styles.posBadge}>
+                    <Text style={styles.posText}>{cleanPos}</Text>
+                  </View>
+                </View>
+                <Text style={styles.meaning} numberOfLines={1}>
+                  {primaryMeaning}
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={(e) => {
+                  e?.stopPropagation?.();
+                  toggleBookmark(entry.id);
+                }}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: saved }}
+                accessibilityLabel={saved ? `Remove ${entry.headword} bookmark` : `Bookmark ${entry.headword}`}
+                style={({ pressed }) => [
+                  styles.bookmarkBtn,
+                  pressed && styles.bookmarkBtnPressed,
+                ]}
+              >
+                <MaterialIcons
+                  name={saved ? 'bookmark' : 'bookmark-outline'}
+                  size={19}
+                  color={saved ? colors.primaryCobalt : colors.muted}
+                />
+              </Pressable>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
     </View>
   );
 };
 
 function createStyles(colors: ThemeColors, devanagariScale: number) {
-  const scaledHeadwordSize = scaleDevanagari(typography.fontSize.subheading, devanagariScale);
+  const scaledHeadwordSize = scaleDevanagari(typography.fontSize.heading, devanagariScale);
 
   return StyleSheet.create({
     container: {
@@ -123,13 +159,13 @@ function createStyles(colors: ThemeColors, devanagariScale: number) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: spacing.sm,
+      marginBottom: spacing.xs,
     },
     heading: {
       fontSize: typography.fontSize.badge,
       color: colors.muted,
       fontWeight: typography.fontWeight.bold,
-      letterSpacing: 1,
+      letterSpacing: 1.1,
     },
     viewAllButton: {
       minHeight: 44,
@@ -142,26 +178,31 @@ function createStyles(colors: ThemeColors, devanagariScale: number) {
     viewAll: {
       fontSize: typography.fontSize.caption,
       color: colors.primaryCobalt,
-      fontWeight: typography.fontWeight.medium,
+      fontWeight: typography.fontWeight.semibold,
     },
-    scrollContent: {
+    ledgerContainer: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.line,
+    },
+    ledgerRow: {
       flexDirection: 'row',
-      gap: spacing.sm,
-      paddingVertical: 2,
+      alignItems: 'center',
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.xs,
+      minHeight: 68,
+      gap: spacing.md,
     },
-    card: {
-      minWidth: 136,
-      maxWidth: 160,
-      backgroundColor: colors.elevatedSurface,
-      borderRadius: borderRadius.md,
-      borderWidth: 1,
-      borderColor: colors.line,
-      padding: spacing.md,
-      gap: spacing.xs,
+    ledgerRowBorder: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.line,
     },
-    cardPressed: {
-      backgroundColor: colors.paperDeep,
-      borderColor: colors.primaryCobalt,
+    ledgerRowPressed: {
+      backgroundColor: colors.pressedSurface,
+    },
+    headwordCol: {
+      minWidth: 80,
+      maxWidth: 116,
+      justifyContent: 'center',
     },
     headword: {
       fontSize: scaledHeadwordSize,
@@ -169,29 +210,49 @@ function createStyles(colors: ThemeColors, devanagariScale: number) {
       color: colors.primaryText,
       lineHeight: devanagariLineHeight(scaledHeadwordSize, 1.34),
     },
+    bodyCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: spacing.xs,
+    },
+    metaTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
     transliteration: {
       fontSize: typography.fontSize.caption,
       color: colors.muted,
       fontFamily: 'monospace',
-    },
-    meaning: {
-      fontSize: typography.fontSize.body,
-      color: colors.primaryText,
-      fontWeight: typography.fontWeight.medium,
+      flexShrink: 1,
     },
     posBadge: {
-      alignSelf: 'flex-start',
       backgroundColor: colors.paperDeep,
-      paddingHorizontal: spacing.xs,
+      paddingHorizontal: spacing.xs + 2,
       paddingVertical: 2,
       borderRadius: borderRadius.xs,
-      marginTop: spacing.xs,
     },
     posText: {
       fontSize: typography.fontSize.badge - 1,
       color: colors.muted,
       textTransform: 'uppercase',
       fontWeight: typography.fontWeight.bold,
+    },
+    meaning: {
+      fontSize: typography.fontSize.body,
+      color: colors.primaryText,
+      fontWeight: typography.fontWeight.medium,
+    },
+    bookmarkBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: borderRadius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    bookmarkBtnPressed: {
+      backgroundColor: colors.paperDeep,
+      transform: [{ scale: 0.94 }],
     },
   });
 }

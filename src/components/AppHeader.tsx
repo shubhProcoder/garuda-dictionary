@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,7 +29,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ totalCount = 70 }) => {
       ]}
       accessibilityRole="header"
     >
-      {/* Left: Garuda Brand Emblem and Name */}
+      {/* Left: Garuda Brand Emblem (Cobalt + Lime baseline seal) and Wordmark */}
       <View style={styles.brandRow}>
         <View style={styles.brandMark} accessibilityLabel="Garuda brand emblem">
           <Text style={styles.brandMarkText}>ग</Text>
@@ -39,11 +40,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ totalCount = 70 }) => {
         </View>
       </View>
 
-      {/* Right: Offline / Entry Count Status & Settings Gear */}
+      {/* Right: Compact Offline Corpus Indicator & Settings Trigger (44dp+ touch target) */}
       <View style={styles.rightSection}>
-        <View style={styles.statusBadge} accessibilityLabel={`${totalCount} entries, offline ready`}>
+        <View
+          style={styles.statusBadge}
+          accessibilityLabel={`${totalCount} entries, offline ready`}
+        >
           <View style={styles.statusDot} />
-          <Text style={styles.statusText}>{totalCount} Entries · Offline Ready</Text>
+          <Text style={styles.statusText} numberOfLines={1}>
+            {totalCount} · Offline
+          </Text>
         </View>
 
         <Pressable
@@ -56,7 +62,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ totalCount = 70 }) => {
           accessibilityLabel="Open settings"
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Text style={styles.gearIcon}>⚙</Text>
+          <MaterialIcons name="settings" size={20} color={colors.muted} />
         </Pressable>
       </View>
     </View>
@@ -70,7 +76,7 @@ function createStyles(theme: ThemeColors) {
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.md,
+      paddingBottom: spacing.sm + 2,
       backgroundColor: theme.canvasPaper,
       borderBottomWidth: 1,
       borderBottomColor: theme.line,
@@ -79,25 +85,23 @@ function createStyles(theme: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
+      flexShrink: 0,
     },
     brandMark: {
-      width: 34,
-      height: 34,
-      borderRadius: borderRadius.md,
+      width: 32,
+      height: 32,
+      borderRadius: borderRadius.sm + 2,
       backgroundColor: theme.primaryCobalt,
+      borderBottomWidth: 3,
+      borderBottomColor: theme.limeHighlight,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: theme.limeHighlight,
-      shadowOffset: { width: 2, height: 2 },
-      shadowOpacity: 1,
-      shadowRadius: 0,
-      elevation: 2,
     },
     brandMarkText: {
-      fontSize: 18,
+      fontSize: typography.fontSize.subheading,
       lineHeight: 22,
       fontWeight: typography.fontWeight.bold,
-      color: '#FFFFFF',
+      color: theme.onPrimary,
     },
     brandCopy: {
       justifyContent: 'center',
@@ -106,29 +110,33 @@ function createStyles(theme: ThemeColors) {
       fontSize: typography.fontSize.body,
       fontWeight: typography.fontWeight.bold,
       color: theme.primaryText,
-      letterSpacing: 0.8,
+      letterSpacing: 0.9,
       lineHeight: 16,
     },
     brandSubtitle: {
       fontSize: typography.fontSize.badge,
       fontWeight: typography.fontWeight.semibold,
       color: theme.primaryCobalt,
-      letterSpacing: 1.2,
+      letterSpacing: 1.3,
       lineHeight: 12,
     },
     rightSection: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
+      flexShrink: 1,
     },
     statusBadge: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: spacing.xs + 2,
       backgroundColor: theme.paperDeep,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
+      paddingVertical: spacing.xs,
       borderRadius: borderRadius.pill,
+      borderWidth: 1,
+      borderColor: theme.line,
+      flexShrink: 1,
     },
     statusDot: {
       width: 6,
@@ -137,25 +145,23 @@ function createStyles(theme: ThemeColors) {
       backgroundColor: theme.semanticEmerald,
     },
     statusText: {
-      fontSize: typography.fontSize.badge - 1,
+      fontSize: typography.fontSize.badge,
       color: theme.muted,
-      fontWeight: typography.fontWeight.bold,
+      fontWeight: typography.fontWeight.semibold,
       letterSpacing: 0.3,
+      fontVariant: ['tabular-nums'],
     },
     settingsButton: {
-      width: 34,
-      height: 34,
+      width: 36,
+      height: 36,
       borderRadius: borderRadius.sm,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.paperDeep,
     },
     settingsButtonPressed: {
-      backgroundColor: theme.line,
-    },
-    gearIcon: {
-      fontSize: 18,
-      color: theme.muted,
+      backgroundColor: theme.pressedSurface,
+      transform: [{ scale: 0.96 }],
     },
   });
 }

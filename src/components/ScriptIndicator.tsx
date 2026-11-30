@@ -1,15 +1,14 @@
-// ScriptIndicator component – shows the script (Devanagari or Roman) of the current query.
+// ScriptIndicator component — shows detected query script (Devanagari or Roman / English).
 // Hidden when query is empty.
 
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { isDevanagari } from '../engine/normalize';
-import { useReducedMotion, motionDurations } from '../theme/motion';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 import { borderRadius, spacing, typography } from '../theme/tokens';
 
 export interface ScriptIndicatorProps {
-  /** Current search query */
   query: string;
 }
 
@@ -26,7 +25,8 @@ export const ScriptIndicator: React.FC<ScriptIndicatorProps> = ({ query }) => {
       }
       const anim = Animated.timing(opacityAnim, {
         toValue: 1,
-        duration: motionDurations.fast,
+        duration: motionDurations.feedback,
+        easing: motionCurves.easeOut,
         useNativeDriver: true,
       });
       anim.start();
@@ -51,7 +51,7 @@ export const ScriptIndicator: React.FC<ScriptIndicatorProps> = ({ query }) => {
       accessibilityRole="text"
       accessibilityLabel={`Input detected in ${isDev ? 'Devanagari' : 'Roman'} script`}
     >
-      <Text style={[styles.text, { color: colors.white }]}>{label}</Text>
+      <Text style={[styles.text, { color: colors.onPrimary }]}>{label}</Text>
     </Animated.View>
   );
 };
@@ -60,14 +60,13 @@ const styles = StyleSheet.create({
   container: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: spacing.xs,
     borderRadius: borderRadius.pill,
-    marginBottom: spacing.sm,
   },
   text: {
     fontSize: typography.fontSize.badge,
-    fontWeight: '600',
+    fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.7,
   },
 });

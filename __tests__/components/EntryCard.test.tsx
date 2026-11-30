@@ -51,11 +51,11 @@ describe('EntryCard component tests', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('shows bookmark star when bookmarked', () => {
-    const { getByText } = render(
+  it('shows bookmark indicator when bookmarked', () => {
+    const { getByLabelText } = render(
       <EntryCard entry={mockEntry} isBookmarked={true} onPress={jest.fn()} />
     );
 
-    expect(getByText('★')).toBeTruthy();
+    expect(getByLabelText('Saved word')).toBeTruthy();
   });
 });

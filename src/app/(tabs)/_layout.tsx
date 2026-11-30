@@ -21,14 +21,17 @@ export default function TabLayout() {
           backgroundColor: colors.elevatedSurface,
           borderTopColor: colors.line,
           borderTopWidth: 1,
-          height: 60 + bottomInset,
-          paddingBottom: Math.max(bottomInset, 6),
+          height: 68 + bottomInset,
+          paddingBottom: Math.max(bottomInset, 10),
           paddingTop: 6,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 2,
         },
         tabBarLabelStyle: {
           fontSize: 11,
+          lineHeight: 14,
           fontWeight: typography.fontWeight.semibold,
-          marginTop: 2,
         },
       }}
     >

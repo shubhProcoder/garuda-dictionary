@@ -17,12 +17,13 @@ describe('AppHeader', () => {
     });
   });
 
-  it('renders branding and status with custom entry count', () => {
-    const { getByText } = render(<AppHeader totalCount={70} />);
+  it('renders branding and compact offline status with custom entry count', () => {
+    const { getByText, getByLabelText } = render(<AppHeader totalCount={70} />);
 
     expect(getByText('GARUDA')).toBeTruthy();
     expect(getByText('DICTIONARY')).toBeTruthy();
-    expect(getByText('70 Entries · Offline Ready')).toBeTruthy();
+    expect(getByText('70 · Offline')).toBeTruthy();
+    expect(getByLabelText('70 entries, offline ready')).toBeTruthy();
   });
 
   it('navigates to settings when gear button is pressed', () => {

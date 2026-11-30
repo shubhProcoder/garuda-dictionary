@@ -162,13 +162,12 @@ describe('WordOfTheDay component', () => {
     expect(onPress).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(Number) }));
   });
 
-  it('renders the bookmark icon', () => {
-    const { queryByText } = render(
+  it('renders the bookmark toggle with accessible state', () => {
+    const { getByTestId, getByLabelText } = render(
       <WordOfTheDay entries={mockEntries} onPress={jest.fn()} />
     );
-    // Either filled (★) or empty (☆) star should appear
-    const filled = queryByText('★');
-    const empty = queryByText('☆');
-    expect(filled !== null || empty !== null).toBe(true);
+    expect(getByTestId('wotd-bookmark-icon')).toBeTruthy();
+    const btn = getByLabelText(/bookmark/i);
+    expect(btn.props.accessibilityState?.selected).toBe(false);
   });
 });

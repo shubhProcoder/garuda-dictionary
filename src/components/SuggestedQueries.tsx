@@ -1,14 +1,12 @@
 import React, { useMemo } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { spacing, ThemeColors, typography, borderRadius, devanagariLineHeight } from '../theme/tokens';
+import { borderRadius, devanagariLineHeight, spacing, ThemeColors, typography } from '../theme/tokens';
 
 interface SuggestedQueriesProps {
-  /** Callback when a suggested query is tapped */
   onSelect: (query: string) => void;
 }
 
-// Example suggested queries – validated against the dataset
 const SUGGESTED_QUERIES = [
   'dharma',
   'धर्म',
@@ -55,14 +53,14 @@ export const SuggestedQueries: React.FC<SuggestedQueriesProps> = ({ onSelect }) 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: {
-      marginTop: spacing.sm,
-      marginBottom: spacing.lg,
+      marginBottom: spacing.md,
     },
     heading: {
-      marginBottom: spacing.xs,
-      color: colors.primaryText,
-      fontSize: typography.fontSize.body,
-      fontWeight: typography.fontWeight.medium,
+      marginBottom: spacing.xs + 2,
+      color: colors.muted,
+      fontSize: typography.fontSize.caption,
+      fontWeight: typography.fontWeight.semibold,
+      letterSpacing: 0.3,
     },
     chipContainer: {
       flexDirection: 'row',
@@ -70,24 +68,26 @@ function createStyles(colors: ThemeColors) {
       paddingVertical: 2,
     },
     chip: {
-      backgroundColor: colors.elevatedSurface,
+      backgroundColor: colors.paperDeep,
       borderColor: colors.line,
       borderWidth: 1,
       borderRadius: borderRadius.pill,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs + 3,
-      minHeight: 40,
+      paddingVertical: spacing.xs + 2,
+      minHeight: 36,
       justifyContent: 'center',
       alignItems: 'center',
     },
     chipPressed: {
-      backgroundColor: colors.paperDeep,
+      backgroundColor: colors.pressedSurface,
       borderColor: colors.primaryCobalt,
+      transform: [{ scale: 0.97 }],
     },
     chipText: {
       color: colors.primaryText,
       fontSize: typography.fontSize.body,
       lineHeight: devanagariLineHeight(typography.fontSize.body),
+      fontWeight: typography.fontWeight.medium,
     },
   });
 }

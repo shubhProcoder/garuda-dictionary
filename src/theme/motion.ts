@@ -12,19 +12,26 @@ import { AccessibilityInfo, Animated, Easing } from 'react-native';
  * - Toast / notification entrance: 180ms
  */
 export const motionDurations = {
+  press: 120,
   fast: 120,
   feedback: 150,
   collapse: 200,
   screen: 200,
   toast: 180,
+  toastExit: 140,
   modal: 260,
 } as const;
 
 export const motionEasings = {
-  standard: Easing.bezier(0.2, 0.0, 0, 1.0),
+  easeOut: Easing.bezier(0.23, 1, 0.32, 1),
+  easeInOut: Easing.bezier(0.77, 0, 0.175, 1),
+  sheet: Easing.bezier(0.32, 0.72, 0, 1),
+  standard: Easing.bezier(0.23, 1, 0.32, 1),
   accelerate: Easing.bezier(0.3, 0.0, 1, 1),
   decelerate: Easing.bezier(0.0, 0.0, 0.2, 1),
 } as const;
+
+export const motionCurves = motionEasings;
 
 /**
  * Hook to read and subscribe to the device's Reduce Motion accessibility setting.

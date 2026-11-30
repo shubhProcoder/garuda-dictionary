@@ -1,8 +1,9 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
-import { DictionaryEntry, SearchResult } from '../types/dictionary';
+import { DictionaryEntry, MatchType, SearchResult } from '../types/dictionary';
 
 export interface EntryCardProps {
   entry: DictionaryEntry;
@@ -10,6 +11,18 @@ export interface EntryCardProps {
   isBookmarked?: boolean;
   onPress: () => void;
   onToggleBookmark?: () => void;
+}
+
+function getMatchPillColors(matchType: MatchType | undefined, theme: ThemeColors) {
+  switch (matchType) {
+    case 'exact_devanagari':
+    case 'partial_devanagari':
+      return { bg: theme.cobaltSurface, fg: theme.primaryCobalt };
+    case 'fuzzy_roman':
+      return { bg: theme.amberSurface, fg: theme.warningAmber };
+    default:
+      return { bg: theme.lavenderSurface, fg: theme.phoneticViolet };
+  }
 }
 
 export const EntryCard: React.FC<EntryCardProps> = ({
@@ -27,7 +40,9 @@ export const EntryCard: React.FC<EntryCardProps> = ({
   const cleanPos = entry.pos.replace(/\s*\([^)]*\)/g, '');
 
   const headwordFontSize = Math.round(typography.fontSize.heading * devanagariScale);
-  const headwordLineHeight = devanagariLineHeight(headwordFontSize);
+  const headwordLineHeight = devanagariLineHeight(headwordFontSize, 1.34);
+
+  const matchPillColors = getMatchPillColors(searchResult?.matchType, colors);
 
   return (
     <Pressable
@@ -55,34 +70,9 @@ export const EntryCard: React.FC<EntryCardProps> = ({
           <Text style={styles.transliteration} numberOfLines={1}>
             {entry.transliteration}
           </Text>
-          {onToggleBookmark ? (
-            <Pressable
-              onPress={onToggleBookmark}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isBookmarked }}
-              accessibilityLabel={
-                isBookmarked
-                  ? `Remove ${entry.headword} from saved words`
-                  : `Save ${entry.headword}`
-              }
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              style={({ pressed }) => [
-                styles.bookmarkButton,
-                pressed && styles.bookmarkButtonPressed,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.bookmarkButtonIcon,
-                  isBookmarked && styles.bookmarkButtonIconActive,
-                ]}
-              >
-                {isBookmarked ? '★' : '☆'}
-              </Text>
-            </Pressable>
-          ) : isBookmarked ? (
-            <Text style={styles.bookmarkStar}>★</Text>
-          ) : null}
+          <View style={styles.posBadge}>
+            <Text style={styles.posText}>{cleanPos}</Text>
+          </View>
         </View>
 
         <Text style={styles.meaning} numberOfLines={1}>
@@ -90,17 +80,48 @@ export const EntryCard: React.FC<EntryCardProps> = ({
         </Text>
 
         {searchResult?.matchExplanation && (
-          <Text style={styles.matchExplanation} numberOfLines={1}>
-            {searchResult.matchExplanation}
-          </Text>
+          <View style={[styles.matchPill, { backgroundColor: matchPillColors.bg }]}>
+            <Text style={[styles.matchExplanation, { color: matchPillColors.fg }]} numberOfLines={1}>
+              {searchResult.matchExplanation}
+            </Text>
+          </View>
         )}
       </View>
 
-      <View style={styles.metaContainer}>
-        <View style={styles.posBadge}>
-          <Text style={styles.posText}>{cleanPos}</Text>
-        </View>
-        <Text style={styles.arrow}>↗</Text>
+      <View style={styles.trailingActions}>
+        {onToggleBookmark ? (
+          <Pressable
+            onPress={(e) => {
+              e?.stopPropagation?.();
+              onToggleBookmark();
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isBookmarked }}
+            accessibilityLabel={
+              isBookmarked
+                ? `Remove ${entry.headword} from saved words`
+                : `Save ${entry.headword}`
+            }
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            style={({ pressed }) => [
+              styles.bookmarkButton,
+              pressed && styles.bookmarkButtonPressed,
+            ]}
+          >
+            <MaterialIcons
+              name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+              size={20}
+              color={isBookmarked ? colors.primaryCobalt : colors.muted}
+              testID={`entry-bookmark-icon-${entry.id}`}
+            />
+          </Pressable>
+        ) : isBookmarked ? (
+          <View style={styles.staticBookmarkWrap} accessibilityLabel="Saved word">
+            <MaterialIcons name="bookmark" size={18} color={colors.primaryCobalt} />
+          </View>
+        ) : null}
+
+        <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
       </View>
     </Pressable>
   );
@@ -112,15 +133,15 @@ function createStyles(theme: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: spacing.md,
-      paddingHorizontal: spacing.sm,
-      borderBottomWidth: 1,
+      paddingHorizontal: spacing.xs,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.line,
       backgroundColor: 'transparent',
       minHeight: 72,
       gap: spacing.md,
     },
     cardPressed: {
-      backgroundColor: theme.paperDeep,
+      backgroundColor: theme.pressedSurface,
     },
     headwordContainer: {
       minWidth: 80,
@@ -133,57 +154,20 @@ function createStyles(theme: ThemeColors) {
     },
     contentContainer: {
       flex: 1,
+      minWidth: 0,
       justifyContent: 'center',
-      gap: 2,
+      gap: spacing.xs,
     },
     topRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
+      gap: spacing.sm,
     },
     transliteration: {
       fontSize: typography.fontSize.caption,
       color: theme.muted,
       fontFamily: 'monospace',
-    },
-    bookmarkStar: {
-      fontSize: 12,
-      color: theme.primaryCobalt,
-    },
-    bookmarkButton: {
-      paddingHorizontal: 4,
-      paddingVertical: 4,
-      minWidth: 24,
-      minHeight: 24,
-      borderRadius: borderRadius.sm,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    bookmarkButtonPressed: {
-      backgroundColor: theme.paperDeep,
-    },
-    bookmarkButtonIcon: {
-      fontSize: 14,
-      color: theme.muted,
-    },
-    bookmarkButtonIconActive: {
-      color: theme.primaryCobalt,
-    },
-    meaning: {
-      fontSize: typography.fontSize.body,
-      color: theme.primaryText,
-      fontWeight: typography.fontWeight.medium,
-    },
-    matchExplanation: {
-      fontSize: typography.fontSize.badge,
-      color: theme.primaryCobalt,
-      fontStyle: 'italic',
-      marginTop: 1,
-    },
-    metaContainer: {
-      alignItems: 'flex-end',
-      justifyContent: 'center',
-      gap: spacing.xs,
+      flexShrink: 1,
     },
     posBadge: {
       backgroundColor: theme.paperDeep,
@@ -197,9 +181,40 @@ function createStyles(theme: ThemeColors) {
       textTransform: 'uppercase',
       fontWeight: typography.fontWeight.bold,
     },
-    arrow: {
-      fontSize: 14,
-      color: theme.muted,
+    meaning: {
+      fontSize: typography.fontSize.body,
+      color: theme.primaryText,
+      fontWeight: typography.fontWeight.medium,
+    },
+    matchPill: {
+      alignSelf: 'flex-start',
+      paddingHorizontal: spacing.xs + 2,
+      paddingVertical: 2,
+      borderRadius: borderRadius.xs,
+    },
+    matchExplanation: {
+      fontSize: typography.fontSize.badge,
+      fontWeight: typography.fontWeight.semibold,
+    },
+    trailingActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    bookmarkButton: {
+      width: 32,
+      height: 32,
+      borderRadius: borderRadius.pill,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    bookmarkButtonPressed: {
+      backgroundColor: theme.paperDeep,
+      transform: [{ scale: 0.94 }],
+    },
+    staticBookmarkWrap: {
+      width: 24,
+      alignItems: 'center',
     },
   });
 }

@@ -1,5 +1,6 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export interface TabIconProps {
   name: 'search' | 'lexicon' | 'saved' | 'history';
@@ -7,58 +8,36 @@ export interface TabIconProps {
   focused: boolean;
 }
 
+const ICON_NAME_MAP: Record<
+  TabIconProps['name'],
+  { focused: keyof typeof MaterialIcons.glyphMap; unfocused: keyof typeof MaterialIcons.glyphMap }
+> = {
+  search: { focused: 'search', unfocused: 'search' },
+  lexicon: { focused: 'menu-book', unfocused: 'menu-book' },
+  saved: { focused: 'bookmark', unfocused: 'bookmark-outline' },
+  history: { focused: 'history', unfocused: 'history' },
+};
+
 export const TabIcon: React.FC<TabIconProps> = ({ name, color, focused }) => {
-  const getGlyph = () => {
-    switch (name) {
-      case 'search':
-        return '⌕';
-      case 'lexicon':
-        return '📖';
-      case 'saved':
-        return focused ? '★' : '☆';
-      case 'history':
-        return '◷';
-    }
-  };
+  const iconName = focused ? ICON_NAME_MAP[name].focused : ICON_NAME_MAP[name].unfocused;
 
   return (
     <View style={styles.container}>
-      <Text
-        style={[
-          styles.icon,
-          { color },
-          name === 'search' && styles.searchIcon,
-          name === 'saved' && styles.savedIcon,
-          name === 'history' && styles.historyIcon,
-        ]}
-        aria-hidden
-      >
-        {getGlyph()}
-      </Text>
+      <MaterialIcons
+        name={iconName}
+        size={22}
+        color={color}
+        testID={`tab-icon-${name}`}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    width: 28,
-    height: 28,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  icon: {
-    fontSize: 20,
-    lineHeight: 22,
-    textAlign: 'center',
-  },
-  searchIcon: {
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  savedIcon: {
-    fontSize: 18,
-  },
-  historyIcon: {
-    fontSize: 20,
   },
 });

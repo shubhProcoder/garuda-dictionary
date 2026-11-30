@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
@@ -24,7 +25,9 @@ export const RecentSearches: React.FC<RecentSearchesProps> = ({
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.label} accessibilityRole="header">RECENT SEARCHES</Text>
+        <Text style={styles.label} accessibilityRole="header">
+          RECENT SEARCHES
+        </Text>
         {onClear && (
           <Pressable
             onPress={onClear}
@@ -47,7 +50,7 @@ export const RecentSearches: React.FC<RecentSearchesProps> = ({
       >
         {recents.map((item, index) => (
           <Pressable
-            key={index}
+            key={`${item}-${index}`}
             style={({ pressed }) => [
               styles.chip,
               pressed && styles.chipPressed,
@@ -57,6 +60,7 @@ export const RecentSearches: React.FC<RecentSearchesProps> = ({
             accessibilityLabel={`Search recent query ${item}`}
             hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           >
+            <MaterialIcons name="history" size={14} color={colors.muted} />
             <Text style={styles.chipText}>{item}</Text>
           </Pressable>
         ))}
@@ -68,7 +72,7 @@ export const RecentSearches: React.FC<RecentSearchesProps> = ({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: {
-      marginVertical: spacing.sm,
+      marginBottom: spacing.lg,
     },
     headerRow: {
       flexDirection: 'row',
@@ -77,46 +81,50 @@ function createStyles(colors: ThemeColors) {
       marginBottom: spacing.xs,
     },
     label: {
-      fontSize: typography.fontSize.badge - 1,
+      fontSize: typography.fontSize.badge,
       color: colors.muted,
       fontWeight: typography.fontWeight.bold,
-      letterSpacing: 1,
+      letterSpacing: 1.1,
     },
     clearButton: {
-      paddingVertical: 2,
-      paddingHorizontal: 4,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.xs,
     },
     clearPressed: {
       opacity: 0.65,
     },
     clearText: {
-      fontSize: typography.fontSize.badge,
+      fontSize: typography.fontSize.caption,
       color: colors.primaryCobalt,
+      fontWeight: typography.fontWeight.semibold,
     },
     scrollContent: {
       flexDirection: 'row',
-      gap: spacing.xs,
+      gap: spacing.sm,
       paddingVertical: 2,
     },
     chip: {
-      paddingHorizontal: spacing.sm + 2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs + 2,
+      paddingHorizontal: spacing.sm + 4,
       paddingVertical: spacing.xs + 2,
       minHeight: 36,
-      justifyContent: 'center',
-      alignItems: 'center',
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.elevatedSurface,
-      borderRadius: borderRadius.xs,
+      borderRadius: borderRadius.pill,
     },
     chipPressed: {
-      backgroundColor: colors.paperDeep,
+      backgroundColor: colors.pressedSurface,
       borderColor: colors.primaryCobalt,
+      transform: [{ scale: 0.97 }],
     },
     chipText: {
       fontSize: typography.fontSize.caption,
       color: colors.primaryText,
       lineHeight: devanagariLineHeight(typography.fontSize.caption),
+      fontWeight: typography.fontWeight.medium,
     },
   });
 }
