@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { LaunchSignature } from '../components/LaunchSignature';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 
 // Prevent native splash screen from auto-hiding until initial layout is ready
@@ -59,6 +60,7 @@ function RootNavigation() {
         <Stack.Screen
           name="entry/[id]"
           options={{
+            headerShown: false,
             title: 'WORD DETAIL',
             headerBackTitle: 'Back',
           }}
@@ -66,11 +68,13 @@ function RootNavigation() {
         <Stack.Screen
           name="settings"
           options={{
+            headerShown: false,
             title: 'SETTINGS',
             headerBackTitle: 'Back',
           }}
         />
       </Stack>
+      <LaunchSignature />
     </>
   );
 }

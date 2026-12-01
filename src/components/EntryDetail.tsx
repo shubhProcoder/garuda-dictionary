@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -9,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
 import { useReducedMotion, motionDurations } from '../theme/motion';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
@@ -88,6 +90,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
   const { colors } = useTheme();
   const { devanagariScale } = useReadingSize();
   const isReducedMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const uniqueSpellings = Array.from(new Set(entry.romanised));
@@ -167,7 +170,10 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
     <View style={styles.outerContainer}>
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.contentContainer}
+        contentContainerStyle={[
+          styles.contentContainer,
+          { paddingTop: Math.max(insets.top + spacing.sm, spacing.xl) },
+        ]}
       >
         {/* Navigation Bar / Topline */}
         <View style={styles.navBar}>
@@ -200,14 +206,11 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
             accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save word'}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text
-              style={[
-                styles.bookmarkIcon,
-                isBookmarked && styles.bookmarkIconActive,
-              ]}
-            >
-              {isBookmarked ? '★' : '☆'}
-            </Text>
+            <MaterialIcons
+              name={isBookmarked ? 'bookmark' : 'bookmark-border'}
+              size={18}
+              color={isBookmarked ? colors.primaryCobalt : colors.muted}
+            />
             <Text
               style={[
                 styles.bookmarkText,
@@ -258,6 +261,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
 
         {/* Word Hero */}
         <View style={styles.heroSection}>
+          <View style={styles.heroLimeRule} />
           <Text
             style={[
               styles.headword,
@@ -284,7 +288,12 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
               accessibilityLabel="Copy word"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionButtonText}>📋 Copy word</Text>
+              <MaterialIcons
+                name="content-copy"
+                size={15}
+                color={colors.primaryText}
+              />
+              <Text style={styles.actionButtonText}>Copy word</Text>
             </Pressable>
 
             <Pressable
@@ -297,7 +306,12 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
               accessibilityLabel="Copy full entry"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionButtonText}>📄 Copy entry</Text>
+              <MaterialIcons
+                name="description"
+                size={15}
+                color={colors.primaryText}
+              />
+              <Text style={styles.actionButtonText}>Copy entry</Text>
             </Pressable>
 
             <Pressable
@@ -310,7 +324,12 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
               accessibilityLabel="Share entry"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionButtonText}>↗ Share</Text>
+              <MaterialIcons
+                name="share"
+                size={15}
+                color={colors.primaryText}
+              />
+              <Text style={styles.actionButtonText}>Share</Text>
             </Pressable>
           </View>
         </View>
@@ -453,7 +472,7 @@ function createStyles(theme: ThemeColors) {
     },
     bookmarkButtonActive: {
       borderColor: theme.primaryCobalt,
-      backgroundColor: 'rgba(43, 74, 232, 0.12)',
+      backgroundColor: theme.cobaltSurface,
     },
     bookmarkIcon: {
       fontSize: 16,
@@ -474,8 +493,9 @@ function createStyles(theme: ThemeColors) {
 
     /* Match Explanation Card */
     matchCard: {
-      backgroundColor: 'rgba(43, 74, 232, 0.08)',
-      borderColor: 'rgba(43, 74, 232, 0.25)',
+      backgroundColor: theme.cobaltSurface,
+      borderColor: theme.primaryCobalt,
+      borderLeftWidth: 3,
       borderWidth: 1,
       borderRadius: borderRadius.md,
       padding: spacing.md,
@@ -501,7 +521,7 @@ function createStyles(theme: ThemeColors) {
     },
     matchBadgeText: {
       fontSize: typography.fontSize.badge - 1,
-      color: '#FFFFFF',
+      color: theme.onPrimary,
       fontWeight: typography.fontWeight.bold,
       textTransform: 'uppercase',
     },
@@ -523,6 +543,12 @@ function createStyles(theme: ThemeColors) {
     /* Word Hero */
     heroSection: {
       marginBottom: spacing.md,
+    },
+    heroLimeRule: {
+      width: 28,
+      height: 3,
+      backgroundColor: theme.limeHighlight,
+      marginBottom: spacing.sm,
     },
     headword: {
       color: theme.primaryText,
@@ -560,6 +586,7 @@ function createStyles(theme: ThemeColors) {
     actionButton: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 6,
       backgroundColor: theme.elevatedSurface,
       borderColor: theme.line,
       borderWidth: 1,

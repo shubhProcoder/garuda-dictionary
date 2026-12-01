@@ -1,13 +1,14 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { EntryDetail, MatchContext } from '../../components/EntryDetail';
 import { useTheme } from '../../context/ThemeContext';
 import { useBookmarks } from '../../hooks/useBookmarks';
@@ -48,7 +49,12 @@ export default function EntryDetailScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerContainer}>
-          <Text style={styles.errorIcon}>∅</Text>
+          <MaterialIcons
+            name="search-off"
+            size={36}
+            color={colors.muted}
+            style={styles.errorIcon}
+          />
           <Text style={styles.errorTitle}>Word not found</Text>
           <Text style={styles.errorSubtitle}>
             {params.id

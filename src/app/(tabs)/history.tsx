@@ -1,3 +1,4 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo } from 'react';
 import {
@@ -5,11 +6,11 @@ import {
   Alert,
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../../components/AppHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { searchEntries } from '../../engine/search';
@@ -80,7 +81,7 @@ export default function HistoryScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <AppHeader totalCount={totalCount} />
 
       <FlatList
@@ -139,7 +140,11 @@ export default function HistoryScreen() {
               accessibilityLabel={`Search again for query ${item}`}
             >
               <View style={styles.searchIconBadge}>
-                <Text style={styles.searchIconGlyph}>⌕</Text>
+                <MaterialIcons
+                  name="history"
+                  size={18}
+                  color={colors.primaryCobalt}
+                />
               </View>
 
               <View style={styles.queryContainer}>
@@ -154,7 +159,11 @@ export default function HistoryScreen() {
               </View>
 
               <View style={styles.arrowContainer}>
-                <Text style={styles.arrowIcon}>↗</Text>
+                <MaterialIcons
+                  name="north-east"
+                  size={18}
+                  color={colors.primaryCobalt}
+                />
               </View>
             </Pressable>
           );
@@ -273,7 +282,7 @@ function createStyles(colors: ThemeColors, isDark: boolean) {
       gap: spacing.md,
     },
     historyRowPressed: {
-      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.7)',
+      backgroundColor: colors.pressedSurface,
     },
     searchIconBadge: {
       width: 32,

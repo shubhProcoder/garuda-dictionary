@@ -283,12 +283,12 @@ function createStyles(theme: ThemeColors) {
       lineHeight: 20,
     },
     card: {
-      backgroundColor: theme.elevatedSurface,
-      borderColor: theme.line,
-      borderWidth: 1,
-      borderRadius: borderRadius.md,
-      padding: spacing.lg,
-      marginBottom: spacing.xl,
+      backgroundColor: theme.canvasPaper,
+      borderTopColor: theme.line,
+      borderTopWidth: 1,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.lg,
+      marginBottom: spacing.sm,
     },
     cardHeader: {
       fontSize: typography.fontSize.badge,

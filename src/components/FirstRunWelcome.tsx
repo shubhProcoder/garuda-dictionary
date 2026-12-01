@@ -1,17 +1,25 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
-import { ThemeColors, borderRadius, spacing, typography } from '../theme/tokens';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
+import {
+  borderRadius,
+  devanagariLineHeight,
+  spacing,
+  touchTargets,
+  typography,
+} from '../theme/tokens';
 
 export interface FirstRunWelcomeProps {
   visible: boolean;
@@ -19,420 +27,429 @@ export interface FirstRunWelcomeProps {
   onSkip: () => void;
 }
 
-export const FirstRunWelcome: React.FC<FirstRunWelcomeProps> = ({
+export function FirstRunWelcome({
   visible,
   onStartExploring,
   onSkip,
-}) => {
-  const insets = useSafeAreaInsets();
+}: FirstRunWelcomeProps) {
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [isDismissing, setIsDismissing] = useState(false);
 
-  // Animation values
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
-  const sheetTranslateY = useRef(new Animated.Value(350)).current;
-  const logoScale = useRef(new Animated.Value(0.85)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const dismissedRef = useRef(false);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(12)).current;
 
   useEffect(() => {
     if (!visible) {
-      setIsDismissing(false);
+      dismissedRef.current = false;
       return;
     }
 
-    let isMounted = true;
+    if (reducedMotion) {
+      fadeAnim.setValue(1);
+      slideAnim.setValue(0);
+      return;
+    }
 
-    // Check system reduced motion setting
-    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
-      if (!isMounted) return;
-
-      if (reduceMotion) {
-        backdropOpacity.setValue(1);
-        sheetTranslateY.setValue(0);
-        logoScale.setValue(1);
-        logoOpacity.setValue(1);
-        contentOpacity.setValue(1);
-        return;
-      }
-
-      // Staged entrance animation
-      Animated.parallel([
-        Animated.timing(backdropOpacity, {
-          toValue: 1,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-        Animated.timing(sheetTranslateY, {
-          toValue: 0,
-          duration: 280,
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoScale, {
-          toValue: 1,
-          duration: 260,
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentOpacity, {
-          toValue: 1,
-          duration: 300,
-          delay: 80,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [visible, backdropOpacity, sheetTranslateY, logoScale, logoOpacity, contentOpacity]);
-
-  const handleStartExploring = () => {
-    if (isDismissing) return;
-    setIsDismissing(true);
-    onStartExploring();
-  };
-
-  const handleSkip = () => {
-    if (isDismissing) return;
-    setIsDismissing(true);
-    onSkip();
-  };
+    fadeAnim.setValue(0);
+    slideAnim.setValue(12);
+    const anim = Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: motionDurations.modal,
+        easing: motionCurves.easeOut,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: motionDurations.modal,
+        easing: motionCurves.easeOut,
+        useNativeDriver: true,
+      }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [visible, reducedMotion, fadeAnim, slideAnim]);
 
   if (!visible) {
     return null;
   }
 
+  const handleStart = () => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
+    onStartExploring();
+  };
+
+  const handleSkip = () => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
+    onSkip();
+  };
+
   return (
     <Modal
-      transparent
       visible={visible}
-      animationType="none"
+      transparent
       statusBarTranslucent
+      animationType="none"
       onRequestClose={handleSkip}
     >
-      <View style={styles.overlayContainer}>
-        {/* Dimmed Background Backdrop */}
-        <Animated.View
-          style={[styles.backdrop, { opacity: backdropOpacity }]}
-          accessibilityRole="none"
-        />
-
-        {/* Bottom-Anchored Sheet */}
+      <SafeAreaView style={styles.safeArea}>
         <Animated.View
           style={[
-            styles.sheet,
+            styles.container,
             {
-              transform: [{ translateY: sheetTranslateY }],
-              paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md,
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
             },
           ]}
-          accessibilityViewIsModal={true}
-          accessibilityLabel="Welcome to Garuda Onboarding"
         >
-          {/* Drag Handle Indicator */}
-          <View style={styles.handleContainer}>
-            <View style={styles.dragHandle} />
-          </View>
-
           <ScrollView
-            bounces={false}
-            showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
           >
-            {/* Brand Emblem & Wordmark */}
-            <Animated.View
-              style={[
-                styles.brandHeader,
-                {
-                  opacity: logoOpacity,
-                  transform: [{ scale: logoScale }],
-                },
+            {/* Editorial Brand Header */}
+            <View style={styles.brandRow}>
+              <View style={styles.brandMark}>
+                <Text style={styles.brandGlyph}>ग</Text>
+              </View>
+              <View style={styles.brandTextWrap}>
+                <Text style={styles.brandEyebrow}>GARUDA</Text>
+                <Text style={styles.brandSub}>LEXICAL INSTRUMENT</Text>
+              </View>
+            </View>
+
+            <View style={styles.shirorekhaRule}>
+              <View style={styles.limeTick} />
+              <View style={styles.hairline} />
+            </View>
+
+            {/* Headline */}
+            <Text style={styles.headline}>Welcome to Garuda</Text>
+            <Text style={styles.subheadline}>
+              One dictionary. Three ways to search.
+            </Text>
+            <Text style={styles.bodyCopy}>
+              Find Hindi words using Devanagari, Romanized Hindi or English meanings.
+            </Text>
+
+            {/* Ink & Specimen Ledger (3 Search Modes) */}
+            <View style={styles.ledgerContainer}>
+              <View style={styles.ledgerRow}>
+                <View style={[styles.modeBadge, styles.modeBadgeCobalt]}>
+                  <Text style={styles.modeBadgeCobaltText}>हिं</Text>
+                </View>
+                <View style={styles.ledgerText}>
+                  <Text style={styles.ledgerLabel}>DEVANAGARI SCRIPT</Text>
+                  <Text style={styles.ledgerSpecimenDevanagari}>धर्म</Text>
+                </View>
+                <MaterialIcons
+                  name="translate"
+                  size={18}
+                  color={colors.primaryCobalt}
+                />
+              </View>
+
+              <View style={styles.rowDivider} />
+
+              <View style={styles.ledgerRow}>
+                <View style={[styles.modeBadge, styles.modeBadgeLime]}>
+                  <Text style={styles.modeBadgeLimeText}>Aa</Text>
+                </View>
+                <View style={styles.ledgerText}>
+                  <Text style={styles.ledgerLabel}>ROMANIZED SPELLING</Text>
+                  <Text style={styles.ledgerSpecimenRoman}>dharma / dharam</Text>
+                </View>
+                <MaterialIcons
+                  name="spellcheck"
+                  size={18}
+                  color={colors.muted}
+                />
+              </View>
+
+              <View style={styles.rowDivider} />
+
+              <View style={styles.ledgerRow}>
+                <View style={[styles.modeBadge, styles.modeBadgeAmber]}>
+                  <Text style={styles.modeBadgeAmberText}>EN</Text>
+                </View>
+                <View style={styles.ledgerText}>
+                  <Text style={styles.ledgerLabel}>ENGLISH MEANING</Text>
+                  <Text style={styles.ledgerSpecimenRoman}>duty</Text>
+                </View>
+                <MaterialIcons
+                  name="menu-book"
+                  size={18}
+                  color={colors.muted}
+                />
+              </View>
+            </View>
+
+            {/* Offline Assurance */}
+            <View style={styles.assuranceRow}>
+              <MaterialIcons
+                name="offline-pin"
+                size={16}
+                color={colors.primaryCobalt}
+              />
+              <Text style={styles.assuranceText}>
+                70 curated entries · 100% offline · zero tracking
+              </Text>
+            </View>
+          </ScrollView>
+
+          {/* Pinned Footer Actions */}
+          <View style={styles.footer}>
+            <Pressable
+              onPress={handleStart}
+              accessibilityRole="button"
+              accessibilityLabel="Start exploring Garuda Dictionary"
+              style={({ pressed }) => [
+                styles.primaryButton,
+                pressed && styles.primaryButtonPressed,
               ]}
             >
-              <View style={styles.brandMark}>
-                <Text style={styles.brandMarkText}>ग</Text>
-              </View>
-              <Text style={styles.brandName}>GARUDA</Text>
-            </Animated.View>
+              <Text style={styles.primaryButtonText}>Start Exploring →</Text>
+            </Pressable>
 
-            {/* Content Reveal */}
-            <Animated.View style={{ opacity: contentOpacity }}>
-              <Text style={styles.headline}>Welcome to Garuda</Text>
-              <Text style={styles.primaryMessage}>One dictionary. Three ways to search.</Text>
-              <Text style={styles.supportingCopy}>
-                Find Hindi words using Devanagari, Romanized Hindi or English meanings.
-              </Text>
-
-              {/* Three Search Demonstrations */}
-              <View style={styles.demonstrationsContainer}>
-                {/* 1. Devanagari */}
-                <View style={styles.demoCard}>
-                  <View style={styles.demoBadge}>
-                    <Text style={styles.demoBadgeText}>1</Text>
-                  </View>
-                  <View style={styles.demoContent}>
-                    <Text style={styles.demoWordDevanagari}>धर्म</Text>
-                    <Text style={styles.demoLabel}>Devanagari script lookup</Text>
-                  </View>
-                </View>
-
-                {/* 2. Romanized Hindi */}
-                <View style={styles.demoCard}>
-                  <View style={styles.demoBadge}>
-                    <Text style={styles.demoBadgeText}>2</Text>
-                  </View>
-                  <View style={styles.demoContent}>
-                    <Text style={styles.demoWordRoman}>dharma / dharam</Text>
-                    <Text style={styles.demoLabel}>Everyday Romanized spelling & typos</Text>
-                  </View>
-                </View>
-
-                {/* 3. English meaning */}
-                <View style={styles.demoCard}>
-                  <View style={styles.demoBadge}>
-                    <Text style={styles.demoBadgeText}>3</Text>
-                  </View>
-                  <View style={styles.demoContent}>
-                    <Text style={styles.demoWordEnglish}>duty</Text>
-                    <Text style={styles.demoLabel}>Reverse English meaning search</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Action Buttons */}
-              <View style={styles.actionsContainer}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.primaryButton,
-                    pressed && styles.primaryButtonPressed,
-                    isDismissing && styles.buttonDisabled,
-                  ]}
-                  onPress={handleStartExploring}
-                  accessibilityRole="button"
-                  accessibilityLabel="Start Exploring dictionary"
-                  disabled={isDismissing}
-                >
-                  <Text style={styles.primaryButtonText}>Start Exploring →</Text>
-                </Pressable>
-
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.skipButton,
-                    pressed && styles.skipButtonPressed,
-                  ]}
-                  onPress={handleSkip}
-                  accessibilityRole="button"
-                  accessibilityLabel="Skip introduction"
-                  disabled={isDismissing}
-                  hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
-                >
-                  <Text style={styles.skipButtonText}>Skip introduction</Text>
-                </Pressable>
-              </View>
-            </Animated.View>
-          </ScrollView>
+            <Pressable
+              onPress={handleSkip}
+              accessibilityRole="button"
+              accessibilityLabel="Skip introduction"
+              style={({ pressed }) => [
+                styles.skipButton,
+                pressed && styles.skipButtonPressed,
+              ]}
+            >
+              <Text style={styles.skipButtonText}>Skip introduction</Text>
+            </Pressable>
+          </View>
         </Animated.View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
-};
+}
 
-function createStyles(colors: ThemeColors) {
-  return StyleSheet.create({
-    overlayContainer: {
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
+    safeArea: {
       flex: 1,
-      justifyContent: 'flex-end',
-    },
-    backdrop: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: 'rgba(17, 24, 39, 0.65)',
-    },
-    sheet: {
       backgroundColor: colors.canvasPaper,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      borderWidth: 1,
-      borderBottomWidth: 0,
-      borderColor: colors.line,
-      maxHeight: '88%',
-      shadowColor: '#000000',
-      shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 16,
-      elevation: 12,
     },
-    handleContainer: {
-      alignItems: 'center',
-      paddingVertical: spacing.sm,
-    },
-    dragHandle: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.line,
+    container: {
+      flex: 1,
+      backgroundColor: colors.canvasPaper,
+      justifyContent: 'space-between',
     },
     scrollContent: {
-      paddingHorizontal: spacing.xl,
-      paddingTop: spacing.xs,
-      paddingBottom: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xl,
+      paddingBottom: spacing.lg,
     },
-    brandHeader: {
+    brandRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      gap: spacing.sm,
+      gap: 12,
       marginBottom: spacing.md,
     },
     brandMark: {
-      width: 38,
-      height: 38,
-      borderRadius: borderRadius.md,
+      width: 44,
+      height: 44,
+      borderRadius: borderRadius.sm,
       backgroundColor: colors.primaryCobalt,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: colors.limeHighlight,
-      shadowOffset: { width: 2, height: 2 },
-      shadowOpacity: 1,
-      shadowRadius: 0,
-      elevation: 3,
     },
-    brandMarkText: {
-      fontSize: 20,
-      fontWeight: typography.fontWeight.bold,
-      color: colors.elevatedSurface,
+    brandGlyph: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: colors.onPrimary,
+      lineHeight: devanagariLineHeight(24),
+      fontFamily: Platform.select({
+        ios: 'Kohinoor Devanagari',
+        android: 'Noto Sans Devanagari',
+        default: 'sans-serif',
+      }),
     },
-    brandName: {
-      fontSize: typography.fontSize.heading,
-      fontWeight: typography.fontWeight.bold,
+    brandTextWrap: {
+      gap: 2,
+    },
+    brandEyebrow: {
+      fontSize: 13,
+      fontWeight: '800',
+      letterSpacing: 3,
       color: colors.primaryText,
+    },
+    brandSub: {
+      fontSize: 10,
+      fontWeight: '600',
       letterSpacing: 1.5,
-    },
-    headline: {
-      fontSize: typography.fontSize.heading + 2,
-      fontWeight: typography.fontWeight.bold,
-      color: colors.primaryText,
-      textAlign: 'center',
-      marginBottom: spacing.xs,
-    },
-    primaryMessage: {
-      fontSize: typography.fontSize.bodyLarge,
-      fontWeight: typography.fontWeight.semibold,
-      color: colors.primaryCobalt,
-      textAlign: 'center',
-      marginBottom: spacing.xs,
-    },
-    supportingCopy: {
-      fontSize: typography.fontSize.body,
       color: colors.muted,
-      textAlign: 'center',
-      lineHeight: 20,
-      marginBottom: spacing.lg,
-      paddingHorizontal: spacing.sm,
     },
-    demonstrationsContainer: {
-      gap: spacing.sm,
-      marginBottom: spacing.xl,
-    },
-    demoCard: {
+    shirorekhaRule: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: colors.elevatedSurface,
-      borderWidth: 1,
-      borderColor: colors.line,
-      borderRadius: borderRadius.md,
-      paddingVertical: spacing.sm + 2,
-      paddingHorizontal: spacing.md,
-      gap: spacing.md,
+      marginBottom: spacing.lg,
     },
-    demoBadge: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
-      backgroundColor: colors.paperDeep,
+    limeTick: {
+      width: 28,
+      height: 3,
+      backgroundColor: colors.limeHighlight,
+    },
+    hairline: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.line,
+    },
+    headline: {
+      fontSize: 28,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+      color: colors.primaryText,
+      marginBottom: 6,
+    },
+    subheadline: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.primaryCobalt,
+      marginBottom: 8,
+    },
+    bodyCopy: {
+      fontSize: typography.fontSize.body,
+      lineHeight: 22,
+      color: colors.muted,
+      marginBottom: spacing.lg,
+    },
+    ledgerContainer: {
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: colors.line,
+      backgroundColor: colors.elevatedSurface,
+      borderRadius: borderRadius.md,
+      marginBottom: spacing.md,
+      overflow: 'hidden',
+    },
+    ledgerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 14,
+      paddingHorizontal: 14,
+      gap: 12,
+    },
+    rowDivider: {
+      height: 1,
+      backgroundColor: colors.line,
+      marginHorizontal: 14,
+    },
+    modeBadge: {
+      width: 36,
+      height: 36,
+      borderRadius: borderRadius.sm,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    demoBadgeText: {
-      fontSize: typography.fontSize.caption - 1,
-      fontWeight: typography.fontWeight.bold,
+    modeBadgeCobalt: {
+      backgroundColor: colors.cobaltSurface,
+    },
+    modeBadgeCobaltText: {
+      fontSize: 13,
+      fontWeight: '700',
       color: colors.primaryCobalt,
     },
-    demoContent: {
-      flex: 1,
+    modeBadgeLime: {
+      backgroundColor: colors.limeHighlight,
     },
-    demoWordDevanagari: {
-      fontSize: typography.fontSize.bodyLarge,
-      fontWeight: typography.fontWeight.bold,
+    modeBadgeLimeText: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.textOnLime,
+    },
+    modeBadgeAmber: {
+      backgroundColor: colors.amberSurface,
+    },
+    modeBadgeAmberText: {
+      fontSize: 12,
+      fontWeight: '800',
       color: colors.primaryText,
     },
-    demoWordRoman: {
-      fontSize: typography.fontSize.body,
-      fontWeight: typography.fontWeight.semibold,
-      color: colors.primaryCobalt,
-      fontFamily: 'monospace',
+    ledgerText: {
+      flex: 1,
+      gap: 2,
     },
-    demoWordEnglish: {
-      fontSize: typography.fontSize.body,
-      fontWeight: typography.fontWeight.semibold,
-      color: colors.semanticEmerald,
-    },
-    demoLabel: {
-      fontSize: typography.fontSize.badge,
+    ledgerLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      letterSpacing: 1,
       color: colors.muted,
-      marginTop: 1,
     },
-    actionsContainer: {
-      gap: spacing.sm,
+    ledgerSpecimenDevanagari: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: colors.primaryText,
+      lineHeight: devanagariLineHeight(22),
+      fontFamily: Platform.select({
+        ios: 'Kohinoor Devanagari',
+        android: 'Noto Sans Devanagari',
+        default: 'sans-serif',
+      }),
+    },
+    ledgerSpecimenRoman: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: colors.primaryText,
+    },
+    assuranceRow: {
+      flexDirection: 'row',
       alignItems: 'center',
-      marginTop: spacing.xs,
+      gap: 8,
+      paddingVertical: 4,
+    },
+    assuranceText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.muted,
+    },
+    footer: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.line,
+      backgroundColor: colors.canvasPaper,
+      gap: 8,
     },
     primaryButton: {
-      width: '100%',
+      minHeight: touchTargets.min,
       backgroundColor: colors.primaryCobalt,
-      borderRadius: borderRadius.md,
-      paddingVertical: spacing.md,
+      borderRadius: borderRadius.sm,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: colors.primaryCobalt,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.25,
-      shadowRadius: 8,
-      elevation: 3,
+      paddingVertical: 14,
+      paddingHorizontal: 20,
     },
     primaryButtonPressed: {
-      backgroundColor: colors.blueDark,
-      transform: [{ scale: 0.99 }],
-    },
-    buttonDisabled: {
-      opacity: 0.7,
+      opacity: 0.88,
     },
     primaryButtonText: {
-      fontSize: typography.fontSize.bodyLarge,
-      fontWeight: typography.fontWeight.bold,
-      color: colors.white,
-      letterSpacing: 0.5,
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.onPrimary,
+      letterSpacing: 0.3,
     },
     skipButton: {
-      minHeight: 44,
-      justifyContent: 'center',
+      minHeight: touchTargets.min,
       alignItems: 'center',
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.md,
+      justifyContent: 'center',
+      borderRadius: borderRadius.sm,
     },
     skipButtonPressed: {
-      opacity: 0.6,
+      backgroundColor: colors.pressedSurface,
     },
     skipButtonText: {
-      fontSize: typography.fontSize.caption,
-      fontWeight: typography.fontWeight.semibold,
+      fontSize: 14,
+      fontWeight: '600',
       color: colors.muted,
     },
   });
-}

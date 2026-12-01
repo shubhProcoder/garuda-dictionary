@@ -3,11 +3,11 @@ import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../../components/AppHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { EntryCard } from '../../components/EntryCard';
@@ -54,7 +54,7 @@ export default function SavedScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <AppHeader totalCount={totalCount} />
 
       <FlatList
@@ -162,7 +162,7 @@ function createStyles(colors: ThemeColors) {
       fontWeight: typography.fontWeight.bold,
     },
     countTextActive: {
-      color: '#2a3a0e',
+      color: colors.textOnLime,
     },
     description: {
       fontSize: typography.fontSize.caption,

@@ -1,0 +1,172 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, render, waitFor } from '@testing-library/react-native';
+import React from 'react';
+import { AccessibilityInfo, Animated, View } from 'react-native';
+import { FirstRunWelcome } from '../../src/components/FirstRunWelcome';
+import {
+  LaunchSignature,
+  hasLaunchSignaturePlayed,
+  resetLaunchSignatureForTesting,
+} from '../../src/components/LaunchSignature';
+import { ThemeProvider, useTheme } from '../../src/context/ThemeContext';
+import { setThemePreference } from '../../src/storage/settings';
+
+describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    resetLaunchSignatureForTesting();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({
+      remove: jest.fn(),
+    } as any);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('plays LaunchSignature once on cold launch, passes through touches, and unmounts on completion', () => {
+    const onComplete = jest.fn();
+    const { getByTestId, queryByTestId, getByText } = render(
+      <ThemeProvider>
+        <LaunchSignature onComplete={onComplete} />
+      </ThemeProvider>
+    );
+
+    const overlay = getByTestId('launch-signature-overlay', {
+      includeHiddenElements: true,
+    });
+    expect(overlay).toBeTruthy();
+    expect(overlay.props.pointerEvents).toBe('none');
+    expect(overlay.props.accessibilityElementsHidden).toBe(true);
+    expect(getByText('ग', { includeHiddenElements: true })).toBeTruthy();
+    expect(getByText('GARUDA', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      getByText('LEXICAL INSTRUMENT', { includeHiddenElements: true })
+    ).toBeTruthy();
+    expect(hasLaunchSignaturePlayed()).toBe(true);
+
+    // Advance past full 440ms choreography
+    act(() => {
+      jest.advanceTimersByTime(600);
+    });
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(
+      queryByTestId('launch-signature-overlay', {
+        includeHiddenElements: true,
+      })
+    ).toBeNull();
+  });
+
+  it('does NOT replay LaunchSignature on subsequent mounts (e.g. background resume or route changes)', () => {
+    const { unmount } = render(
+      <ThemeProvider>
+        <LaunchSignature />
+      </ThemeProvider>
+    );
+    expect(hasLaunchSignaturePlayed()).toBe(true);
+    unmount();
+
+    // Second mount in same JS process
+    const { queryByTestId } = render(
+      <ThemeProvider>
+        <LaunchSignature />
+      </ThemeProvider>
+    );
+    expect(queryByTestId('launch-signature-overlay')).toBeNull();
+  });
+
+  it('completes quickly with simple dissolve when reduced motion is enabled', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const onComplete = jest.fn();
+
+    const { queryByTestId } = render(
+      <ThemeProvider>
+        <LaunchSignature onComplete={onComplete} />
+      </ThemeProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      jest.advanceTimersByTime(200);
+    });
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('launch-signature-overlay')).toBeNull();
+  });
+
+  it('stops active Animated composite cleanly when unmounted mid-flight', () => {
+    const stopSpy = jest.fn();
+    const originalSequence = Animated.sequence;
+    jest.spyOn(Animated, 'sequence').mockImplementation((...args) => {
+      const composite = originalSequence(...args);
+      const originalStart = composite.start.bind(composite);
+      return {
+        ...composite,
+        start: (cb?: Animated.EndCallback) => originalStart(cb),
+        stop: () => {
+          stopSpy();
+          composite.stop();
+        },
+        reset: composite.reset.bind(composite),
+      };
+    });
+
+    const { unmount } = render(
+      <ThemeProvider>
+        <LaunchSignature />
+      </ThemeProvider>
+    );
+
+    unmount();
+    expect(stopSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('hydrates dark theme preference before revealing UI (zero light flash)', async () => {
+    jest.useRealTimers();
+    await setThemePreference('dark');
+
+    function Probe() {
+      const { isReady, isDark, colors } = useTheme();
+      if (!isReady) return null;
+      return <View testID="theme-probe" style={{ backgroundColor: colors.canvasPaper }} accessibilityLabel={isDark ? 'dark' : 'light'} />;
+    }
+
+    const { queryByTestId } = render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      const probe = queryByTestId('theme-probe');
+      expect(probe).toBeTruthy();
+      expect(probe?.props.accessibilityLabel).toBe('dark');
+      expect(probe?.props.style.backgroundColor).toBe('#121316');
+    });
+  });
+
+  it('renders FirstRunWelcome Ink & Specimen Folio ledger with vector icons', () => {
+    const { getByText, getByTestId } = render(
+      <ThemeProvider>
+        <FirstRunWelcome
+          visible={true}
+          onStartExploring={jest.fn()}
+          onSkip={jest.fn()}
+        />
+      </ThemeProvider>
+    );
+
+    expect(getByText('GARUDA')).toBeTruthy();
+    expect(getByText('Welcome to Garuda')).toBeTruthy();
+    expect(getByText('धर्म')).toBeTruthy();
+    expect(getByText('dharma / dharam')).toBeTruthy();
+    expect(getByText('duty')).toBeTruthy();
+    expect(getByText('Start Exploring →')).toBeTruthy();
+    expect(getByText('Skip introduction')).toBeTruthy();
+    expect(getByTestId).toBeTruthy();
+  });
+});
