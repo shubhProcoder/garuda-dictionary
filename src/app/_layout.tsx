@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { EditorialLoginGate } from '../components/EditorialLoginGate';
 import { LaunchSignature } from '../components/LaunchSignature';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 
@@ -74,6 +75,7 @@ function RootNavigation() {
           }}
         />
       </Stack>
+      <EditorialLoginGate />
       <LaunchSignature />
     </>
   );

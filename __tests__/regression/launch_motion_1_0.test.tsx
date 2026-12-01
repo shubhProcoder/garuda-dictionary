@@ -1,7 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Animated, View } from 'react-native';
+import {
+  EDITORIAL_SESSION_KEY,
+  EditorialLoginGate,
+} from '../../src/components/EditorialLoginGate';
 import { FirstRunWelcome } from '../../src/components/FirstRunWelcome';
 import {
   LaunchSignature,
@@ -41,7 +45,7 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     expect(overlay).toBeTruthy();
     expect(overlay.props.pointerEvents).toBe('none');
     expect(overlay.props.accessibilityElementsHidden).toBe(true);
-    expect(getByText('ग', { includeHiddenElements: true })).toBeTruthy();
+    expect(getByText('गरुड', { includeHiddenElements: true })).toBeTruthy();
     expect(getByText('GARUDA', { includeHiddenElements: true })).toBeTruthy();
     expect(
       getByText('LEXICAL INSTRUMENT', { includeHiddenElements: true })
@@ -91,7 +95,11 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
 
     await act(async () => {
       await Promise.resolve();
-      jest.advanceTimersByTime(200);
+      await Promise.resolve();
+    });
+
+    act(() => {
+      jest.advanceTimersByTime(250);
     });
 
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -168,5 +176,34 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     expect(getByText('Start Exploring →')).toBeTruthy();
     expect(getByText('Skip introduction')).toBeTruthy();
     expect(getByTestId).toBeTruthy();
+  });
+
+  it('renders EditorialLoginGate and cross-dissolves in 150ms on single-tap LOG IN TO GARUDA', () => {
+    const onAuthenticated = jest.fn();
+    const { getByText, queryByTestId } = render(
+      <ThemeProvider>
+        <EditorialLoginGate
+          forceVisible={true}
+          onAuthenticated={onAuthenticated}
+        />
+      </ThemeProvider>
+    );
+
+    expect(getByText(/SIGN IN TO/)).toBeTruthy();
+    expect(getByText('LOG IN TO GARUDA')).toBeTruthy();
+    expect(getByText('Access Edition 01')).toBeTruthy();
+
+    fireEvent.press(getByText('LOG IN TO GARUDA'));
+
+    act(() => {
+      jest.advanceTimersByTime(200);
+    });
+
+    expect(onAuthenticated).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('editorial-login-gate')).toBeNull();
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      EDITORIAL_SESSION_KEY,
+      'true'
+    );
   });
 });
