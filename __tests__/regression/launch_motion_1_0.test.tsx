@@ -45,16 +45,15 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     expect(overlay).toBeTruthy();
     expect(overlay.props.pointerEvents).toBe('none');
     expect(overlay.props.accessibilityElementsHidden).toBe(true);
-    expect(getByText('गरुड', { includeHiddenElements: true })).toBeTruthy();
     expect(getByText('GARUDA', { includeHiddenElements: true })).toBeTruthy();
     expect(
       getByText('LEXICAL INSTRUMENT', { includeHiddenElements: true })
     ).toBeTruthy();
     expect(hasLaunchSignaturePlayed()).toBe(true);
 
-    // Advance past full 440ms choreography
+    // Advance past full 2.0s choreography
     act(() => {
-      jest.advanceTimersByTime(600);
+      jest.advanceTimersByTime(2200);
     });
 
     expect(onComplete).toHaveBeenCalledTimes(1);

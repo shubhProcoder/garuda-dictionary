@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
-import { devanagariLineHeight } from '../theme/tokens';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const GARUDA_EMBLEM = require('../../assets/garuda-emblem.png');
 
 let hasPlayedColdLaunch = false;
 
@@ -14,78 +16,34 @@ export function hasLaunchSignaturePlayed(): boolean {
   return hasPlayedColdLaunch;
 }
 
-export const GARUDA_CRIMSON = '#D32F2F';
-
 /**
- * Pure React Native geometric Garuda Wing Emblem (#D32F2F Crimson).
- * Supports tucked-to-unfurled symmetric wing rotation without native SVG deps.
+ * Renders the high-resolution Garuda Wing + गरुड Emblem.
  */
 export function GarudaWingEmblem({
-  leftRotate = '0deg',
-  rightRotate = '0deg',
   scale = 1,
+  translateY = 0,
   compact = false,
 }: {
-  leftRotate?: Animated.AnimatedInterpolation<string> | string;
-  rightRotate?: Animated.AnimatedInterpolation<string> | string;
   scale?: Animated.AnimatedInterpolation<number> | number;
+  translateY?: Animated.AnimatedInterpolation<number> | number;
   compact?: boolean;
 }) {
-  const emblemWidth = compact ? 112 : 200;
-  const emblemHeight = compact ? 44 : 84;
-  const wingWidth = compact ? 44 : 80;
-  const wingHeight = compact ? 22 : 42;
-
   return (
     <Animated.View
       style={[
-        styles.emblemContainer,
+        styles.emblemWrap,
+        compact ? styles.emblemWrapCompact : styles.emblemWrapFull,
         {
-          width: emblemWidth,
-          height: emblemHeight,
-          transform: [{ scale }],
+          transform: [{ scale }, { translateY }],
         },
       ]}
     >
-      {/* Left Wing */}
-      <Animated.View
-        style={[
-          styles.wingGroup,
-          styles.leftWing,
-          {
-            width: wingWidth,
-            height: wingHeight,
-            transform: [{ rotate: leftRotate }],
-          },
-        ]}
-      >
-        <View style={[styles.featherPrimary, compact && styles.featherPrimaryCompact]} />
-        <View style={[styles.featherSecondary, compact && styles.featherSecondaryCompact]} />
-        <View style={[styles.featherTertiary, compact && styles.featherTertiaryCompact]} />
-      </Animated.View>
-
-      {/* Center Garuda Crest */}
-      <View style={[styles.crestCore, compact && styles.crestCoreCompact]}>
-        <View style={[styles.crestDiamond, compact && styles.crestDiamondCompact]} />
-        <View style={[styles.crestBase, compact && styles.crestBaseCompact]} />
-      </View>
-
-      {/* Right Wing */}
-      <Animated.View
-        style={[
-          styles.wingGroup,
-          styles.rightWing,
-          {
-            width: wingWidth,
-            height: wingHeight,
-            transform: [{ rotate: rightRotate }],
-          },
-        ]}
-      >
-        <View style={[styles.featherPrimary, styles.featherMirror, compact && styles.featherPrimaryCompact]} />
-        <View style={[styles.featherSecondary, styles.featherMirror, compact && styles.featherSecondaryCompact]} />
-        <View style={[styles.featherTertiary, styles.featherMirror, compact && styles.featherTertiaryCompact]} />
-      </Animated.View>
+      <Image
+        source={GARUDA_EMBLEM}
+        accessibilityLabel="Garuda emblem"
+        resizeMode="contain"
+        style={compact ? styles.emblemImageCompact : styles.emblemImageFull}
+      />
     </Animated.View>
   );
 }
@@ -95,11 +53,13 @@ export interface LaunchSignatureProps {
 }
 
 /**
- * "The Opening Signature" — 320ms Wing Unfurl -> 80ms Dissolve.
- * Phase 01 (0–100ms): Native Seed (tucked wings, scale 0.7, #2B4AE8 Cobalt)
- * Phase 02 (100–220ms): Kinetic Wing Unfurl (CubicBezier(0.22, 1, 0.36, 1), -35/35deg -> 0deg, scale 0.7 -> 1.0)
- * Phase 03 (220–320ms): Shirorekha & Lockup Settle (गरुड + GARUDA / LEXICAL INSTRUMENT)
- * Phase 04 (320–400ms): 80ms dissolve revealing Editorial Login / Search Home
+ * "The Opening Signature" — Full 2.0-second choreographed launch sequence.
+ *
+ * Beat 1 (0ms – 300ms): Native Seed settle on #2B4AE8 Cobalt
+ * Beat 2 (300ms – 950ms): Garuda Emblem expansion & rise (scale 0.78 -> 1.0)
+ * Beat 3 (950ms – 1350ms): Shirorekha + Lime index tick + GARUDA / LEXICAL INSTRUMENT draw-in
+ * Beat 4 (1350ms – 1700ms): Optical Hold (350ms)
+ * Beat 5 (1700ms – 2000ms): Smooth 300ms dissolve & lift into Editorial Login / Search Home
  */
 export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const { colors } = useTheme();
@@ -109,9 +69,11 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const mountedRef = useRef(true);
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
+  const emblemOpacity = useRef(new Animated.Value(reducedMotion ? 1 : 0.75)).current;
   const wingProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const lockupProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const veilOpacity = useRef(new Animated.Value(1)).current;
+  const veilTranslateY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -131,29 +93,44 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
           useNativeDriver: true,
         })
       : Animated.sequence([
-          // Phase 01: Native Seed (0ms - 100ms)
-          Animated.delay(100),
-          // Phase 02: Wing Unfurl (100ms - 220ms)
-          Animated.timing(wingProgress, {
+          // Beat 1: Native Seed Settle (0ms - 300ms)
+          Animated.timing(emblemOpacity, {
             toValue: 1,
-            duration: 120,
-            easing: Easing.bezier(0.22, 1, 0.36, 1),
-            useNativeDriver: true,
-          }),
-          // Phase 03: Shirorekha & Lockup Settle (220ms - 320ms)
-          Animated.timing(lockupProgress, {
-            toValue: 1,
-            duration: 100,
-            easing: motionCurves.decelerate,
-            useNativeDriver: true,
-          }),
-          // Phase 04: Dissolve Handoff (320ms - 400ms)
-          Animated.timing(veilOpacity, {
-            toValue: 0,
-            duration: 80,
+            duration: 300,
             easing: motionCurves.easeOut,
             useNativeDriver: true,
           }),
+          // Beat 2: Wing Expansion & Rise (300ms - 950ms)
+          Animated.timing(wingProgress, {
+            toValue: 1,
+            duration: 650,
+            easing: Easing.bezier(0.22, 1, 0.36, 1),
+            useNativeDriver: true,
+          }),
+          // Beat 3: Shirorekha & Wordmark Draw-In (950ms - 1350ms)
+          Animated.timing(lockupProgress, {
+            toValue: 1,
+            duration: 400,
+            easing: motionCurves.decelerate,
+            useNativeDriver: true,
+          }),
+          // Beat 4: Optical Hold (1350ms - 1700ms)
+          Animated.delay(350),
+          // Beat 5: Dissolve & Lift Handoff (1700ms - 2000ms)
+          Animated.parallel([
+            Animated.timing(veilOpacity, {
+              toValue: 0,
+              duration: 300,
+              easing: motionCurves.easeOut,
+              useNativeDriver: true,
+            }),
+            Animated.timing(veilTranslateY, {
+              toValue: -16,
+              duration: 300,
+              easing: motionCurves.easeOut,
+              useNativeDriver: true,
+            }),
+          ]),
         ]);
 
     animRef.current = sequence;
@@ -169,7 +146,16 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
       mountedRef.current = false;
       animRef.current?.stop();
     };
-  }, [visible, reducedMotion, wingProgress, lockupProgress, veilOpacity, onComplete]);
+  }, [
+    visible,
+    reducedMotion,
+    emblemOpacity,
+    wingProgress,
+    lockupProgress,
+    veilOpacity,
+    veilTranslateY,
+    onComplete,
+  ]);
 
   if (!visible) {
     return null;
@@ -177,19 +163,15 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
   const emblemScale = wingProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.72, 1],
+    outputRange: [0.76, 1],
   });
-  const leftWingRotate = wingProgress.interpolate({
+  const emblemTranslateY = wingProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: ['-35deg', '0deg'],
-  });
-  const rightWingRotate = wingProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['35deg', '0deg'],
+    outputRange: [12, 0],
   });
   const lockupTranslateY = lockupProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [6, 0],
+    outputRange: [8, 0],
   });
 
   return (
@@ -203,15 +185,17 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
         {
           backgroundColor: colors.primaryCobalt,
           opacity: veilOpacity,
+          transform: [{ translateY: veilTranslateY }],
         },
       ]}
     >
       <View style={styles.lockup}>
-        <GarudaWingEmblem
-          leftRotate={leftWingRotate}
-          rightRotate={rightWingRotate}
-          scale={emblemScale}
-        />
+        <Animated.View style={{ opacity: emblemOpacity }}>
+          <GarudaWingEmblem
+            scale={emblemScale}
+            translateY={emblemTranslateY}
+          />
+        </Animated.View>
 
         <Animated.View
           style={[
@@ -222,18 +206,6 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
             },
           ]}
         >
-          <Text
-            style={[
-              styles.devanagariWordmark,
-              {
-                color: colors.onPrimary,
-                lineHeight: devanagariLineHeight(30),
-              },
-            ]}
-          >
-            गरुड
-          </Text>
-
           <Animated.View
             style={[
               styles.shirorekhaRow,
@@ -242,14 +214,20 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
               },
             ]}
           >
-            <View style={[styles.hairlineRule, { backgroundColor: colors.onPrimary }]} />
-            <View style={[styles.limeTick, { backgroundColor: colors.limeHighlight }]} />
+            <View
+              style={[styles.hairlineRule, { backgroundColor: colors.onPrimary }]}
+            />
+            <View
+              style={[styles.limeTick, { backgroundColor: colors.limeHighlight }]}
+            />
           </Animated.View>
 
           <Text style={[styles.wordmarkTitle, { color: colors.onPrimary }]}>
             GARUDA
           </Text>
-          <Text style={[styles.wordmarkSubtitle, { color: colors.limeHighlight }]}>
+          <Text
+            style={[styles.wordmarkSubtitle, { color: colors.limeHighlight }]}
+          >
             LEXICAL INSTRUMENT
           </Text>
         </Animated.View>
@@ -268,141 +246,57 @@ const styles = StyleSheet.create({
   lockup: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 240,
+    width: 260,
   },
-  emblemContainer: {
-    flexDirection: 'row',
+  emblemWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
   },
-  wingGroup: {
-    justifyContent: 'center',
-    gap: 4,
+  emblemWrapFull: {
+    width: 220,
+    height: 140,
+    marginBottom: 14,
   },
-  leftWing: {
-    alignItems: 'flex-end',
-    paddingRight: 4,
+  emblemWrapCompact: {
+    width: 120,
+    height: 76,
+    marginBottom: 4,
   },
-  rightWing: {
-    alignItems: 'flex-start',
-    paddingLeft: 4,
+  emblemImageFull: {
+    width: 220,
+    height: 140,
   },
-  featherPrimary: {
-    width: 68,
-    height: 10,
-    backgroundColor: GARUDA_CRIMSON,
-    borderTopLeftRadius: 10,
-    borderBottomRightRadius: 4,
-    transform: [{ skewY: '-8deg' }],
-  },
-  featherPrimaryCompact: {
-    width: 38,
-    height: 6,
-  },
-  featherSecondary: {
-    width: 52,
-    height: 8,
-    backgroundColor: GARUDA_CRIMSON,
-    borderTopLeftRadius: 8,
-    borderBottomRightRadius: 3,
-    opacity: 0.9,
-    transform: [{ skewY: '-5deg' }],
-  },
-  featherSecondaryCompact: {
-    width: 28,
-    height: 5,
-  },
-  featherTertiary: {
-    width: 34,
-    height: 6,
-    backgroundColor: GARUDA_CRIMSON,
-    borderTopLeftRadius: 6,
-    borderBottomRightRadius: 2,
-    opacity: 0.8,
-  },
-  featherTertiaryCompact: {
-    width: 18,
-    height: 4,
-  },
-  featherMirror: {
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 10,
-    borderBottomRightRadius: 4,
-    borderBottomLeftRadius: 4,
-    transform: [{ skewY: '8deg' }],
-  },
-  crestCore: {
-    width: 24,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  crestCoreCompact: {
-    width: 16,
-    height: 26,
-    gap: 2,
-  },
-  crestDiamond: {
-    width: 14,
-    height: 14,
-    backgroundColor: GARUDA_CRIMSON,
-    transform: [{ rotate: '45deg' }],
-  },
-  crestDiamondCompact: {
-    width: 9,
-    height: 9,
-  },
-  crestBase: {
-    width: 10,
-    height: 16,
-    backgroundColor: GARUDA_CRIMSON,
-    borderBottomLeftRadius: 5,
-    borderBottomRightRadius: 5,
-  },
-  crestBaseCompact: {
-    width: 6,
-    height: 10,
+  emblemImageCompact: {
+    width: 120,
+    height: 76,
   },
   shirorekhaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 152,
+    width: 156,
     height: 2,
-    marginTop: 2,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   hairlineRule: {
     flex: 1,
     height: 2,
   },
   limeTick: {
-    width: 8,
+    width: 10,
     height: 2,
   },
   wordmarkBlock: {
     alignItems: 'center',
     gap: 4,
   },
-  devanagariWordmark: {
-    fontSize: 30,
-    fontWeight: '700',
-    fontFamily: Platform.select({
-      ios: 'Kohinoor Devanagari',
-      android: 'Noto Sans Devanagari',
-      default: 'sans-serif',
-    }),
-  },
   wordmarkTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
-    letterSpacing: 3,
-    opacity: 0.92,
+    letterSpacing: 3.5,
   },
   wordmarkSubtitle: {
-    fontSize: 9,
-    fontWeight: '600',
+    fontSize: 9.5,
+    fontWeight: '700',
     letterSpacing: 3,
   },
 });
