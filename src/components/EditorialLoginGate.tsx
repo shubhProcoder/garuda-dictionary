@@ -115,19 +115,12 @@ export function EditorialLoginGate({
       style={[
         styles.rootOverlay,
         {
-          backgroundColor: colors.primaryCobalt,
+          backgroundColor: colors.canvasPaper,
           opacity: fadeAnim,
         },
       ]}
     >
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        {/* Top Cobalt Header Band */}
-        <View style={styles.cobaltBand}>
-          <GarudaWingEmblem compact />
-          <Text style={styles.bandLabel}>GARUDA · LEXICAL INSTRUMENT</Text>
-        </View>
-
-        {/* Archival Paper Login Sheet */}
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           style={styles.sheetOuter}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -137,87 +130,101 @@ export function EditorialLoginGate({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.sheetHeader}>
-              <Text style={styles.headline}>SIGN IN TO{'\n'}THE LEXICON</Text>
-              <View style={styles.limeRule} />
-            </View>
-
-            <View style={styles.formGroup}>
-              <TextInput
-                style={styles.input}
-                value={scholarId}
-                onChangeText={setScholarId}
-                placeholder="Email / Scholar ID"
-                placeholderTextColor={colors.muted}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                accessibilityLabel="Email or Scholar ID"
-                returnKeyType="next"
-              />
-
-              <View style={styles.passwordWrap}>
-                <TextInput
-                  style={styles.passwordInput}
-                  value={passkey}
-                  onChangeText={setPasskey}
-                  placeholder="Password / Passkey"
-                  placeholderTextColor={colors.muted}
-                  secureTextEntry={!showPasskey}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel="Password or Passkey"
-                  returnKeyType="done"
-                  onSubmitEditing={handleSignIn}
-                />
-                <Pressable
-                  onPress={() => setShowPasskey((prev) => !prev)}
-                  style={styles.eyeButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    showPasskey ? 'Hide passkey' : 'Show passkey'
-                  }
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <MaterialIcons
-                    name={showPasskey ? 'visibility-off' : 'visibility'}
-                    size={20}
-                    color={colors.muted}
-                  />
-                </Pressable>
+            <View style={styles.mainBlock}>
+              {/* Header Crest */}
+              <View style={styles.crestHeader}>
+                <GarudaWingEmblem compact />
+                <Text style={styles.brandWordmark}>GARUDA</Text>
+                <Text style={styles.brandSubtitle}>LEXICAL INSTRUMENT</Text>
               </View>
 
-              <Pressable
-                onPress={handleSignIn}
-                accessibilityRole="button"
-                accessibilityLabel="Log in to Garuda"
-                style={({ pressed }) => [
-                  styles.loginButton,
-                  pressed && styles.loginButtonPressed,
-                ]}
-              >
-                <Text style={styles.loginButtonText}>LOG IN TO GARUDA</Text>
-                <MaterialIcons
-                  name="check"
-                  size={18}
-                  color={colors.onPrimary}
-                />
-              </Pressable>
+              <Text style={styles.headline}>SIGN IN TO THE LEXICON</Text>
 
-              <Pressable
-                onPress={handleSignIn}
-                accessibilityRole="button"
-                accessibilityLabel="Continue without signing in"
-                style={({ pressed }) => [
-                  styles.guestButton,
-                  pressed && styles.guestButtonPressed,
-                ]}
-              >
-                <Text style={styles.guestButtonText}>Continue as Guest</Text>
-              </Pressable>
+              <View style={styles.formGroup}>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>EMAIL / SCHOLAR ID</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={scholarId}
+                    onChangeText={setScholarId}
+                    placeholder="scholar@garudalexicon.org"
+                    placeholderTextColor={colors.muted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    accessibilityLabel="Email or Scholar ID"
+                    returnKeyType="next"
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>PASSWORD / PASSKEY</Text>
+                  <View style={styles.passwordWrap}>
+                    <TextInput
+                      style={styles.passwordInput}
+                      value={passkey}
+                      onChangeText={setPasskey}
+                      placeholder="••••••••••••"
+                      placeholderTextColor={colors.muted}
+                      secureTextEntry={!showPasskey}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      accessibilityLabel="Password or Passkey"
+                      returnKeyType="done"
+                      onSubmitEditing={handleSignIn}
+                    />
+                    <Pressable
+                      onPress={() => setShowPasskey((prev) => !prev)}
+                      style={styles.eyeButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        showPasskey ? 'Hide passkey' : 'Show passkey'
+                      }
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <MaterialIcons
+                        name={showPasskey ? 'visibility-off' : 'visibility'}
+                        size={20}
+                        color={colors.muted}
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+
+                <Pressable
+                  onPress={handleSignIn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Log in to Garuda"
+                  style={({ pressed }) => [
+                    styles.loginButton,
+                    pressed && styles.loginButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.loginButtonText}>LOG IN TO GARUDA</Text>
+                  <MaterialIcons
+                    name="check"
+                    size={16}
+                    color={colors.limeHighlight}
+                  />
+                </Pressable>
+
+                <Pressable
+                  onPress={handleSignIn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue without signing in"
+                  style={({ pressed }) => [
+                    styles.guestButton,
+                    pressed && styles.guestButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.guestButtonText}>Continue as Guest</Text>
+                </Pressable>
+              </View>
             </View>
 
-            <Text style={styles.editionFooter}>Access Edition 01</Text>
+            <Text style={styles.editionFooter}>
+              ACCESS EDITION 01 · FOUNDATION ARCHIVE
+            </Text>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -234,52 +241,57 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     safeArea: {
       flex: 1,
     },
-    cobaltBand: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.xl,
-      gap: 6,
-    },
-    bandLabel: {
-      fontSize: 10,
-      fontWeight: '700',
-      letterSpacing: 2.2,
-      color: 'rgba(255, 255, 255, 0.85)',
-    },
     sheetOuter: {
       flex: 1,
       backgroundColor: colors.canvasPaper,
-      borderTopLeftRadius: borderRadius.lg,
-      borderTopRightRadius: borderRadius.lg,
     },
     sheetContent: {
       flexGrow: 1,
       paddingHorizontal: spacing.xl,
-      paddingTop: spacing.xxl,
-      paddingBottom: spacing.xl,
+      paddingTop: spacing.xl,
+      paddingBottom: spacing.lg,
       justifyContent: 'space-between',
     },
-    sheetHeader: {
+    mainBlock: {
+      flex: 1,
+      justifyContent: 'center',
+    },
+    crestHeader: {
       alignItems: 'center',
-      marginBottom: spacing.xl,
+      marginBottom: spacing.xxl,
+      gap: 3,
+    },
+    brandWordmark: {
+      fontSize: 12,
+      fontWeight: '800',
+      letterSpacing: 2.5,
+      color: colors.primaryText,
+    },
+    brandSubtitle: {
+      fontSize: 8,
+      fontWeight: '600',
+      letterSpacing: 2,
+      color: colors.muted,
     },
     headline: {
-      fontSize: 28,
-      fontWeight: '800',
-      letterSpacing: -0.4,
-      lineHeight: 34,
+      fontSize: 22,
+      fontWeight: '700',
+      letterSpacing: 0.4,
       textAlign: 'center',
       color: colors.primaryText,
-      marginBottom: spacing.md,
-    },
-    limeRule: {
-      width: 40,
-      height: 3,
-      backgroundColor: colors.limeHighlight,
+      marginBottom: spacing.xl,
     },
     formGroup: {
-      gap: spacing.md,
+      gap: spacing.lg,
+    },
+    fieldGroup: {
+      gap: 6,
+    },
+    fieldLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      letterSpacing: 1.2,
+      color: colors.muted,
     },
     input: {
       minHeight: touchTargets.androidRecommended,

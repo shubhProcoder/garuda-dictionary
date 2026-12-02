@@ -177,7 +177,7 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
   const emblemScale = wingProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.7, 1],
+    outputRange: [0.72, 1],
   });
   const leftWingRotate = wingProgress.interpolate({
     inputRange: [0, 1],
@@ -215,18 +215,6 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
         <Animated.View
           style={[
-            styles.shirorekhaRow,
-            {
-              transform: [{ scaleX: lockupProgress }],
-            },
-          ]}
-        >
-          <View style={styles.hairlineRule} />
-          <View style={[styles.limeDot, { backgroundColor: colors.limeHighlight }]} />
-        </Animated.View>
-
-        <Animated.View
-          style={[
             styles.wordmarkBlock,
             {
               opacity: lockupProgress,
@@ -237,15 +225,33 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
           <Text
             style={[
               styles.devanagariWordmark,
-              { lineHeight: devanagariLineHeight(28) },
+              {
+                color: colors.onPrimary,
+                lineHeight: devanagariLineHeight(30),
+              },
             ]}
           >
             गरुड
           </Text>
+
+          <Animated.View
+            style={[
+              styles.shirorekhaRow,
+              {
+                transform: [{ scaleX: lockupProgress }],
+              },
+            ]}
+          >
+            <View style={[styles.hairlineRule, { backgroundColor: colors.onPrimary }]} />
+            <View style={[styles.limeTick, { backgroundColor: colors.limeHighlight }]} />
+          </Animated.View>
+
           <Text style={[styles.wordmarkTitle, { color: colors.onPrimary }]}>
             GARUDA
           </Text>
-          <Text style={styles.wordmarkSubtitle}>LEXICAL INSTRUMENT</Text>
+          <Text style={[styles.wordmarkSubtitle, { color: colors.limeHighlight }]}>
+            LEXICAL INSTRUMENT
+          </Text>
         </Animated.View>
       </View>
     </Animated.View>
@@ -363,28 +369,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: 152,
-    height: 4,
-    marginBottom: 10,
+    height: 2,
+    marginTop: 2,
+    marginBottom: 8,
   },
   hairlineRule: {
     flex: 1,
-    height: 1.5,
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    height: 2,
   },
-  limeDot: {
+  limeTick: {
     width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginLeft: 6,
+    height: 2,
   },
   wordmarkBlock: {
     alignItems: 'center',
     gap: 4,
   },
   devanagariWordmark: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '700',
-    color: GARUDA_CRIMSON,
     fontFamily: Platform.select({
       ios: 'Kohinoor Devanagari',
       android: 'Noto Sans Devanagari',
@@ -392,14 +395,14 @@ const styles = StyleSheet.create({
     }),
   },
   wordmarkTitle: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 5,
+    letterSpacing: 3,
+    opacity: 0.92,
   },
   wordmarkSubtitle: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '600',
-    letterSpacing: 2.5,
-    color: 'rgba(255, 255, 255, 0.78)',
+    letterSpacing: 3,
   },
 });

@@ -189,9 +189,11 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
       </ThemeProvider>
     );
 
-    expect(getByText(/SIGN IN TO/)).toBeTruthy();
+    expect(getByText(/SIGN IN TO THE LEXICON/)).toBeTruthy();
+    expect(getByText('EMAIL / SCHOLAR ID')).toBeTruthy();
+    expect(getByText('PASSWORD / PASSKEY')).toBeTruthy();
     expect(getByText('LOG IN TO GARUDA')).toBeTruthy();
-    expect(getByText('Access Edition 01')).toBeTruthy();
+    expect(getByText('ACCESS EDITION 01 · FOUNDATION ARCHIVE')).toBeTruthy();
 
     fireEvent.press(getByText('LOG IN TO GARUDA'));
 
