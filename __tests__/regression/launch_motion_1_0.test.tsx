@@ -8,7 +8,9 @@ import {
 } from '../../src/components/EditorialLoginGate';
 import { FirstRunWelcome } from '../../src/components/FirstRunWelcome';
 import {
+  LAST_LAUNCH_DATE_KEY,
   LaunchSignature,
+  getLocalDateKey,
   hasLaunchSignaturePlayed,
   resetLaunchSignatureForTesting,
 } from '../../src/components/LaunchSignature';
@@ -31,7 +33,8 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     jest.restoreAllMocks();
   });
 
-  it('plays LaunchSignature once on cold launch, passes through touches, and unmounts on completion', () => {
+  it('plays 3.0s enhanced Opening Signature on first launch of the day and unmounts on completion', async () => {
+    await AsyncStorage.removeItem(LAST_LAUNCH_DATE_KEY);
     const onComplete = jest.fn();
     const { getByTestId, queryByTestId, getByText } = render(
       <ThemeProvider>
@@ -51,9 +54,48 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     ).toBeTruthy();
     expect(hasLaunchSignaturePlayed()).toBe(true);
 
-    // Advance past full 2.0s choreography
+    // Flush async date check
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // At 1800ms, 3.0s daily-first animation is still active
     act(() => {
-      jest.advanceTimersByTime(2200);
+      jest.advanceTimersByTime(1800);
+    });
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Advance past full 3.0s choreography
+    act(() => {
+      jest.advanceTimersByTime(1400);
+    });
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(
+      queryByTestId('launch-signature-overlay', {
+        includeHiddenElements: true,
+      })
+    ).toBeNull();
+  });
+
+  it('plays 1.5s intraday Opening Signature on subsequent launches the same day', async () => {
+    await AsyncStorage.setItem(LAST_LAUNCH_DATE_KEY, getLocalDateKey());
+    const onComplete = jest.fn();
+
+    const { queryByTestId } = render(
+      <ThemeProvider>
+        <LaunchSignature onComplete={onComplete} />
+      </ThemeProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    act(() => {
+      jest.advanceTimersByTime(1600);
     });
 
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -105,7 +147,7 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     expect(queryByTestId('launch-signature-overlay')).toBeNull();
   });
 
-  it('stops active Animated composite cleanly when unmounted mid-flight', () => {
+  it('stops active Animated composite cleanly when unmounted mid-flight', async () => {
     const stopSpy = jest.fn();
     const originalSequence = Animated.sequence;
     jest.spyOn(Animated, 'sequence').mockImplementation((...args) => {
@@ -127,6 +169,11 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
         <LaunchSignature />
       </ThemeProvider>
     );
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
 
     unmount();
     expect(stopSpy).toHaveBeenCalledTimes(1);

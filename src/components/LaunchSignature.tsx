@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
@@ -5,6 +6,8 @@ import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const GARUDA_EMBLEM = require('../../assets/garuda-emblem.png');
+
+export const LAST_LAUNCH_DATE_KEY = '@garuda:last_launch_date:v1';
 
 let hasPlayedColdLaunch = false;
 
@@ -14,6 +17,13 @@ export function resetLaunchSignatureForTesting(): void {
 
 export function hasLaunchSignaturePlayed(): boolean {
   return hasPlayedColdLaunch;
+}
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -53,13 +63,10 @@ export interface LaunchSignatureProps {
 }
 
 /**
- * "The Opening Signature" — Full 2.0-second choreographed launch sequence.
- *
- * Beat 1 (0ms – 300ms): Native Seed settle on #2B4AE8 Cobalt
- * Beat 2 (300ms – 950ms): Garuda Emblem expansion & rise (scale 0.78 -> 1.0)
- * Beat 3 (950ms – 1350ms): Shirorekha + Lime index tick + GARUDA / LEXICAL INSTRUMENT draw-in
- * Beat 4 (1350ms – 1700ms): Optical Hold (350ms)
- * Beat 5 (1700ms – 2000ms): Smooth 300ms dissolve & lift into Editorial Login / Search Home
+ * "The Opening Signature" — Adaptive daily-aware launch choreography:
+ * - First launch of the day: 3.0s (3000ms) full enhanced quality animation
+ * - Subsequent launches same day: 1.5s (1500ms) snappy daily-use animation
+ * - Reduced motion: 120ms simple dissolve
  */
 export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const { colors } = useTheme();
@@ -69,7 +76,7 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const mountedRef = useRef(true);
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
-  const emblemOpacity = useRef(new Animated.Value(reducedMotion ? 1 : 0.75)).current;
+  const emblemOpacity = useRef(new Animated.Value(reducedMotion ? 1 : 0.72)).current;
   const wingProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const lockupProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const veilOpacity = useRef(new Animated.Value(1)).current;
@@ -85,62 +92,108 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
     hasPlayedColdLaunch = true;
 
-    const sequence = reducedMotion
-      ? Animated.timing(veilOpacity, {
+    const runAnimation = async () => {
+      if (reducedMotion) {
+        const fastFade = Animated.timing(veilOpacity, {
           toValue: 0,
           duration: motionDurations.fast,
           easing: motionCurves.easeOut,
           useNativeDriver: true,
-        })
-      : Animated.sequence([
-          // Beat 1: Native Seed Settle (0ms - 300ms)
-          Animated.timing(emblemOpacity, {
-            toValue: 1,
-            duration: 300,
+        });
+        animRef.current = fastFade;
+        fastFade.start(({ finished }) => {
+          if (!mountedRef.current) return;
+          if (finished) {
+            setVisible(false);
+            onComplete?.();
+          }
+        });
+        return;
+      }
+
+      const todayKey = getLocalDateKey();
+      let isFirstLaunchToday = true;
+      try {
+        const lastDate = await AsyncStorage.getItem(LAST_LAUNCH_DATE_KEY);
+        isFirstLaunchToday = lastDate !== todayKey;
+        if (isFirstLaunchToday) {
+          await AsyncStorage.setItem(LAST_LAUNCH_DATE_KEY, todayKey);
+        }
+      } catch {
+        isFirstLaunchToday = true;
+      }
+
+      if (!mountedRef.current) return;
+
+      // 3000ms Enhanced Daily Signature vs 1500ms Intraday Signature
+      const timings = isFirstLaunchToday
+        ? {
+            seed: 350,
+            wings: 900,
+            lockup: 600,
+            hold: 750,
+            dissolve: 400,
+          }
+        : {
+            seed: 200,
+            wings: 450,
+            lockup: 300,
+            hold: 300,
+            dissolve: 250,
+          };
+
+      const sequence = Animated.sequence([
+        // Beat 1: Native Seed Settle
+        Animated.timing(emblemOpacity, {
+          toValue: 1,
+          duration: timings.seed,
+          easing: motionCurves.easeOut,
+          useNativeDriver: true,
+        }),
+        // Beat 2: Emblem Expansion & Rise
+        Animated.timing(wingProgress, {
+          toValue: 1,
+          duration: timings.wings,
+          easing: Easing.bezier(0.22, 1, 0.36, 1),
+          useNativeDriver: true,
+        }),
+        // Beat 3: Shirorekha & Wordmark Draw-In
+        Animated.timing(lockupProgress, {
+          toValue: 1,
+          duration: timings.lockup,
+          easing: motionCurves.decelerate,
+          useNativeDriver: true,
+        }),
+        // Beat 4: Optical Hold
+        Animated.delay(timings.hold),
+        // Beat 5: Dissolve & Lift Handoff
+        Animated.parallel([
+          Animated.timing(veilOpacity, {
+            toValue: 0,
+            duration: timings.dissolve,
             easing: motionCurves.easeOut,
             useNativeDriver: true,
           }),
-          // Beat 2: Wing Expansion & Rise (300ms - 950ms)
-          Animated.timing(wingProgress, {
-            toValue: 1,
-            duration: 650,
-            easing: Easing.bezier(0.22, 1, 0.36, 1),
+          Animated.timing(veilTranslateY, {
+            toValue: -18,
+            duration: timings.dissolve,
+            easing: motionCurves.easeOut,
             useNativeDriver: true,
           }),
-          // Beat 3: Shirorekha & Wordmark Draw-In (950ms - 1350ms)
-          Animated.timing(lockupProgress, {
-            toValue: 1,
-            duration: 400,
-            easing: motionCurves.decelerate,
-            useNativeDriver: true,
-          }),
-          // Beat 4: Optical Hold (1350ms - 1700ms)
-          Animated.delay(350),
-          // Beat 5: Dissolve & Lift Handoff (1700ms - 2000ms)
-          Animated.parallel([
-            Animated.timing(veilOpacity, {
-              toValue: 0,
-              duration: 300,
-              easing: motionCurves.easeOut,
-              useNativeDriver: true,
-            }),
-            Animated.timing(veilTranslateY, {
-              toValue: -16,
-              duration: 300,
-              easing: motionCurves.easeOut,
-              useNativeDriver: true,
-            }),
-          ]),
-        ]);
+        ]),
+      ]);
 
-    animRef.current = sequence;
-    sequence.start(({ finished }) => {
-      if (!mountedRef.current) return;
-      if (finished) {
-        setVisible(false);
-        onComplete?.();
-      }
-    });
+      animRef.current = sequence;
+      sequence.start(({ finished }) => {
+        if (!mountedRef.current) return;
+        if (finished) {
+          setVisible(false);
+          onComplete?.();
+        }
+      });
+    };
+
+    runAnimation();
 
     return () => {
       mountedRef.current = false;
@@ -162,16 +215,16 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   }
 
   const emblemScale = wingProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.76, 1],
+    inputRange: [0, 0.7, 1],
+    outputRange: [0.74, 1.02, 1],
   });
   const emblemTranslateY = wingProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [12, 0],
+    outputRange: [16, 0],
   });
   const lockupTranslateY = lockupProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [8, 0],
+    outputRange: [10, 0],
   });
 
   return (
