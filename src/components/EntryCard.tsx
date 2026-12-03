@@ -1,7 +1,8 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
+import { useReducedMotion } from '../theme/motion';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
 import { DictionaryEntry, MatchType, SearchResult } from '../types/dictionary';
 
@@ -34,7 +35,23 @@ export const EntryCard: React.FC<EntryCardProps> = ({
 }) => {
   const { colors } = useTheme();
   const { devanagariScale } = useReadingSize();
+  const isReducedMotion = useReducedMotion();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const bookmarkScale = useRef(new Animated.Value(1)).current;
+
+  const handleBookmarkToggle = (e: any) => {
+    e?.stopPropagation?.();
+    if (!isReducedMotion) {
+      bookmarkScale.setValue(0.84);
+      Animated.spring(bookmarkScale, {
+        toValue: 1,
+        friction: 6,
+        tension: 180,
+        useNativeDriver: true,
+      }).start();
+    }
+    onToggleBookmark?.();
+  };
 
   const primaryMeaning = entry.meanings[0] ?? '';
   const cleanPos = entry.pos.replace(/\s*\([^)]*\)/g, '');
@@ -90,31 +107,30 @@ export const EntryCard: React.FC<EntryCardProps> = ({
 
       <View style={styles.trailingActions}>
         {onToggleBookmark ? (
-          <Pressable
-            onPress={(e) => {
-              e?.stopPropagation?.();
-              onToggleBookmark();
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isBookmarked }}
-            accessibilityLabel={
-              isBookmarked
-                ? `Remove ${entry.headword} from saved words`
-                : `Save ${entry.headword}`
-            }
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            style={({ pressed }) => [
-              styles.bookmarkButton,
-              pressed && styles.bookmarkButtonPressed,
-            ]}
-          >
-            <MaterialIcons
-              name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
-              size={20}
-              color={isBookmarked ? colors.primaryCobalt : colors.muted}
-              testID={`entry-bookmark-icon-${entry.id}`}
-            />
-          </Pressable>
+          <Animated.View style={{ transform: [{ scale: bookmarkScale }] }}>
+            <Pressable
+              onPress={handleBookmarkToggle}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isBookmarked }}
+              accessibilityLabel={
+                isBookmarked
+                  ? `Remove ${entry.headword} from saved words`
+                  : `Save ${entry.headword}`
+              }
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              style={({ pressed }) => [
+                styles.bookmarkButton,
+                pressed && styles.bookmarkButtonPressed,
+              ]}
+            >
+              <MaterialIcons
+                name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                size={20}
+                color={isBookmarked ? colors.primaryCobalt : colors.muted}
+                testID={`entry-bookmark-icon-${entry.id}`}
+              />
+            </Pressable>
+          </Animated.View>
         ) : isBookmarked ? (
           <View style={styles.staticBookmarkWrap} accessibilityLabel="Saved word">
             <MaterialIcons name="bookmark" size={18} color={colors.primaryCobalt} />
@@ -142,6 +158,7 @@ function createStyles(theme: ThemeColors) {
     },
     cardPressed: {
       backgroundColor: theme.pressedSurface,
+      transform: [{ scale: 0.99 }],
     },
     headwordContainer: {
       minWidth: 80,

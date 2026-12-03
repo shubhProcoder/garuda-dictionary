@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Pressable,
   ScrollView,
   Share,
@@ -12,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
-import { useReducedMotion, motionDurations } from '../theme/motion';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
 import { DictionaryEntry, MatchType, MatchedField } from '../types/dictionary';
 
@@ -97,6 +98,48 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
   const entryIdFormatted = String(entry.id).padStart(3, '0');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastAnim = useRef(new Animated.Value(0)).current;
+  const heroAnim = useRef(new Animated.Value(isReducedMotion ? 1 : 0)).current;
+  const bodyAnim = useRef(new Animated.Value(isReducedMotion ? 1 : 0)).current;
+  const bookmarkScale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (isReducedMotion) {
+      heroAnim.setValue(1);
+      bodyAnim.setValue(1);
+      return;
+    }
+    heroAnim.setValue(0);
+    bodyAnim.setValue(0);
+    const anim = Animated.stagger(50, [
+      Animated.timing(heroAnim, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.bezier(0.16, 1, 0.3, 1),
+        useNativeDriver: true,
+      }),
+      Animated.timing(bodyAnim, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.bezier(0.16, 1, 0.3, 1),
+        useNativeDriver: true,
+      }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [entry.id, isReducedMotion, heroAnim, bodyAnim]);
+
+  const handleBookmarkPress = () => {
+    if (!isReducedMotion) {
+      bookmarkScale.setValue(0.86);
+      Animated.spring(bookmarkScale, {
+        toValue: 1,
+        friction: 6,
+        tension: 180,
+        useNativeDriver: true,
+      }).start();
+    }
+    onToggleBookmark();
+  };
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -107,6 +150,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
       Animated.timing(toastAnim, {
         toValue: 1,
         duration: motionDurations.toast,
+        easing: motionCurves.decelerate,
         useNativeDriver: true,
       }).start();
     }
@@ -118,7 +162,8 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
       } else {
         Animated.timing(toastAnim, {
           toValue: 0,
-          duration: motionDurations.toast,
+          duration: motionDurations.toastExit,
+          easing: motionCurves.accelerate,
           useNativeDriver: true,
         }).start(() => {
           setToastMessage(null);
@@ -194,32 +239,34 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
             <View />
           )}
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.bookmarkButton,
-              isBookmarked && styles.bookmarkButtonActive,
-              pressed && styles.bookmarkButtonPressed,
-            ]}
-            onPress={onToggleBookmark}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isBookmarked }}
-            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save word'}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <MaterialIcons
-              name={isBookmarked ? 'bookmark' : 'bookmark-border'}
-              size={18}
-              color={isBookmarked ? colors.primaryCobalt : colors.muted}
-            />
-            <Text
-              style={[
-                styles.bookmarkText,
-                isBookmarked && styles.bookmarkTextActive,
+          <Animated.View style={{ transform: [{ scale: bookmarkScale }] }}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.bookmarkButton,
+                isBookmarked && styles.bookmarkButtonActive,
+                pressed && styles.bookmarkButtonPressed,
               ]}
+              onPress={handleBookmarkPress}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isBookmarked }}
+              accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save word'}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              {isBookmarked ? 'SAVED' : 'SAVE WORD'}
-            </Text>
-          </Pressable>
+              <MaterialIcons
+                name={isBookmarked ? 'bookmark' : 'bookmark-border'}
+                size={18}
+                color={isBookmarked ? colors.primaryCobalt : colors.muted}
+              />
+              <Text
+                style={[
+                  styles.bookmarkText,
+                  isBookmarked && styles.bookmarkTextActive,
+                ]}
+              >
+                {isBookmarked ? 'SAVED' : 'SAVE WORD'}
+              </Text>
+            </Pressable>
+          </Animated.View>
         </View>
 
         {/* Topline Entry ID */}
@@ -260,16 +307,40 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
         )}
 
         {/* Word Hero */}
-        <View style={styles.heroSection}>
-          <View style={styles.heroLimeRule} />
-          <Text
+        <Animated.View
+          style={[
+            styles.heroSection,
+            {
+              opacity: heroAnim,
+              transform: [
+                {
+                  translateY: heroAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [12, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <Animated.View
             style={[
-              styles.headword,
-              { fontSize: headwordFontSize, lineHeight: headwordLineHeight },
+              styles.heroLimeRule,
+              {
+                transform: [{ scaleX: heroAnim }],
+              },
             ]}
-          >
-            {entry.headword}
-          </Text>
+          />
+          <View style={styles.headwordMask}>
+            <Text
+              style={[
+                styles.headword,
+                { fontSize: headwordFontSize, lineHeight: headwordLineHeight },
+              ]}
+            >
+              {entry.headword}
+            </Text>
+          </View>
           <Text style={styles.transliteration}>{entry.transliteration}</Text>
 
           <View style={styles.posContainer}>
@@ -332,8 +403,21 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
               <Text style={styles.actionButtonText}>Share</Text>
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
 
+        <Animated.View
+          style={{
+            opacity: bodyAnim,
+            transform: [
+              {
+                translateY: bodyAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [10, 0],
+                }),
+              },
+            ],
+          }}
+        >
         <View style={styles.divider} />
 
         {/* Numbered Meanings */}
@@ -379,6 +463,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
           Search accepts Devanagari, IAST, and everyday Roman spellings.{'\n'}
           Roman matching is normalized and typo-tolerant.
         </Text>
+        </Animated.View>
       </ScrollView>
 
       {/* Temporary Floating Toast Feedback */}
@@ -392,7 +477,13 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
                 {
                   translateY: toastAnim.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [8, 0],
+                    outputRange: [12, 0],
+                  }),
+                },
+                {
+                  scale: toastAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.94, 1],
                   }),
                 },
               ],
@@ -550,6 +641,9 @@ function createStyles(theme: ThemeColors) {
       backgroundColor: theme.limeHighlight,
       marginBottom: spacing.sm,
     },
+    headwordMask: {
+      overflow: 'hidden',
+    },
     headword: {
       color: theme.primaryText,
       fontWeight: typography.fontWeight.bold,
@@ -598,6 +692,7 @@ function createStyles(theme: ThemeColors) {
     },
     actionButtonPressed: {
       backgroundColor: theme.paperDeep,
+      transform: [{ scale: 0.97 }],
     },
     actionButtonText: {
       fontSize: typography.fontSize.caption,
@@ -709,11 +804,8 @@ function createStyles(theme: ThemeColors) {
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm + 2,
       borderRadius: borderRadius.pill,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.25,
-      shadowRadius: 4,
-      elevation: 5,
+      borderWidth: 1,
+      borderColor: theme.line,
     },
     toastText: {
       color: theme.elevatedSurface,

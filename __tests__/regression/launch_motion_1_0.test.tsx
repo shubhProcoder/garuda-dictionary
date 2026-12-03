@@ -149,9 +149,9 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
 
   it('stops active Animated composite cleanly when unmounted mid-flight', async () => {
     const stopSpy = jest.fn();
-    const originalSequence = Animated.sequence;
-    jest.spyOn(Animated, 'sequence').mockImplementation((...args) => {
-      const composite = originalSequence(...args);
+    const originalParallel = Animated.parallel;
+    jest.spyOn(Animated, 'parallel').mockImplementation((...args) => {
+      const composite = originalParallel(...args);
       const originalStart = composite.start.bind(composite);
       return {
         ...composite,

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,11 +15,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
-import { motionCurves, useReducedMotion } from '../theme/motion';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 import { borderRadius, spacing, touchTargets, typography } from '../theme/tokens';
 import { GarudaWingEmblem } from './LaunchSignature';
 
 export const EDITORIAL_SESSION_KEY = '@garuda:editorial_session:v1';
+
+const AGENCY_EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
 export interface EditorialLoginGateProps {
   /** Override visibility for testing or controlled flows. */
@@ -28,8 +31,7 @@ export interface EditorialLoginGateProps {
 
 /**
  * Editorial Login Screen ("SIGN IN TO THE LEXICON")
- * Local/offline access gate matching Storyboard Frames 04 & 05.
- * Single-tap "LOG IN TO GARUDA" cross-dissolves in 150ms directly to Search Home.
+ * Agency-grade depth entrance + masked headline reveal + 150ms cross-dissolve handoff.
  */
 export function EditorialLoginGate({
   forceVisible,
@@ -48,6 +50,11 @@ export function EditorialLoginGate({
   const [showPasskey, setShowPasskey] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(1)).current;
+  const exitScale = useRef(new Animated.Value(1)).current;
+  const crestAnim = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  const headlineAnim = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  const fieldsAnim = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+
   const submittingRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -78,6 +85,39 @@ export function EditorialLoginGate({
     };
   }, [forceVisible]);
 
+  useEffect(() => {
+    if (!isVisible || isCheckingSession) return;
+    if (reducedMotion) {
+      crestAnim.setValue(1);
+      headlineAnim.setValue(1);
+      fieldsAnim.setValue(1);
+      return;
+    }
+
+    const entrance = Animated.stagger(55, [
+      Animated.timing(crestAnim, {
+        toValue: 1,
+        duration: 240,
+        easing: AGENCY_EASE,
+        useNativeDriver: true,
+      }),
+      Animated.timing(headlineAnim, {
+        toValue: 1,
+        duration: 260,
+        easing: AGENCY_EASE,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fieldsAnim, {
+        toValue: 1,
+        duration: 280,
+        easing: AGENCY_EASE,
+        useNativeDriver: true,
+      }),
+    ]);
+    entrance.start();
+    return () => entrance.stop();
+  }, [isVisible, isCheckingSession, reducedMotion, crestAnim, headlineAnim, fieldsAnim]);
+
   const handleSignIn = () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -90,13 +130,21 @@ export function EditorialLoginGate({
       return;
     }
 
-    // Phase 05: 150ms cross-dissolve to Home
-    Animated.timing(fadeAnim, {
-      toValue: 0,
-      duration: 150,
-      easing: motionCurves.easeInOut,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
+    // 150ms depth cross-dissolve to Search Home
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: motionDurations.feedback,
+        easing: motionCurves.easeInOut,
+        useNativeDriver: true,
+      }),
+      Animated.timing(exitScale, {
+        toValue: 0.985,
+        duration: motionDurations.feedback,
+        easing: AGENCY_EASE,
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
       if (!mountedRef.current) return;
       if (finished) {
         setIsVisible(false);
@@ -109,6 +157,19 @@ export function EditorialLoginGate({
     return null;
   }
 
+  const crestTranslateY = crestAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [10, 0],
+  });
+  const headlineTranslateY = headlineAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [22, 0],
+  });
+  const fieldsTranslateY = fieldsAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [12, 0],
+  });
+
   return (
     <Animated.View
       testID="editorial-login-gate"
@@ -117,6 +178,7 @@ export function EditorialLoginGate({
         {
           backgroundColor: colors.canvasPaper,
           opacity: fadeAnim,
+          transform: [{ scale: exitScale }],
         },
       ]}
     >
@@ -132,15 +194,44 @@ export function EditorialLoginGate({
           >
             <View style={styles.mainBlock}>
               {/* Header Crest */}
-              <View style={styles.crestHeader}>
+              <Animated.View
+                style={[
+                  styles.crestHeader,
+                  {
+                    opacity: crestAnim,
+                    transform: [{ translateY: crestTranslateY }],
+                  },
+                ]}
+              >
                 <GarudaWingEmblem compact />
                 <Text style={styles.brandWordmark}>GARUDA</Text>
                 <Text style={styles.brandSubtitle}>LEXICAL INSTRUMENT</Text>
+              </Animated.View>
+
+              {/* Masked Editorial Headline */}
+              <View style={styles.headlineMask}>
+                <Animated.Text
+                  style={[
+                    styles.headline,
+                    {
+                      opacity: headlineAnim,
+                      transform: [{ translateY: headlineTranslateY }],
+                    },
+                  ]}
+                >
+                  SIGN IN TO THE LEXICON
+                </Animated.Text>
               </View>
 
-              <Text style={styles.headline}>SIGN IN TO THE LEXICON</Text>
-
-              <View style={styles.formGroup}>
+              <Animated.View
+                style={[
+                  styles.formGroup,
+                  {
+                    opacity: fieldsAnim,
+                    transform: [{ translateY: fieldsTranslateY }],
+                  },
+                ]}
+              >
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>EMAIL / SCHOLAR ID</Text>
                   <TextInput
@@ -219,7 +310,7 @@ export function EditorialLoginGate({
                 >
                   <Text style={styles.guestButtonText}>Continue as Guest</Text>
                 </Pressable>
-              </View>
+              </Animated.View>
             </View>
 
             <Text style={styles.editionFooter}>
@@ -273,13 +364,16 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       letterSpacing: 2,
       color: colors.muted,
     },
+    headlineMask: {
+      overflow: 'hidden',
+      marginBottom: spacing.xl,
+    },
     headline: {
       fontSize: 22,
       fontWeight: '700',
       letterSpacing: 0.4,
       textAlign: 'center',
       color: colors.primaryText,
-      marginBottom: spacing.xl,
     },
     formGroup: {
       gap: spacing.lg,
@@ -338,8 +432,8 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       paddingHorizontal: spacing.lg,
     },
     loginButtonPressed: {
-      opacity: 0.88,
-      transform: [{ scale: 0.99 }],
+      opacity: 0.9,
+      transform: [{ scale: 0.975 }],
     },
     loginButtonText: {
       fontSize: 13,
@@ -355,6 +449,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     },
     guestButtonPressed: {
       backgroundColor: colors.pressedSurface,
+      transform: [{ scale: 0.985 }],
     },
     guestButtonText: {
       fontSize: typography.fontSize.caption,
