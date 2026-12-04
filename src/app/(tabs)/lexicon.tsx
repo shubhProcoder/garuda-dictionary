@@ -26,7 +26,7 @@ export default function LexiconScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { entries, index, isLoading, error } = useDictionary();
-  const { isBookmarked } = useBookmarks();
+  const { isBookmarked, toggleBookmark } = useBookmarks();
   const [posFilter, setPosFilter] = useState<POSFilterValue>('all');
   const [localQuery, setLocalQuery] = useState('');
 
@@ -93,59 +93,60 @@ export default function LexiconScreen() {
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <AppHeader totalCount={totalCount} />
 
+      {/* Pinned Filter Console */}
+      <View style={styles.pinnedConsole}>
+        <View style={styles.titleRow}>
+          <View>
+            <Text style={styles.kicker}>THE COLLECTION</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              The <Text>Lexicon</Text>
+            </Text>
+          </View>
+          <View style={styles.countBadge}>
+            <Text style={styles.countText}>
+              {displayedItems.length} of {totalCount}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={styles.description}>
+          Browse all verified entries. Filter by grammatical category or search by term.
+        </Text>
+
+        {/* Scoped local search */}
+        <View style={styles.searchSection}>
+          <SearchBar
+            value={localQuery}
+            onChangeText={setLocalQuery}
+            onClear={() => setLocalQuery('')}
+            placeholder="Filter words in lexicon..."
+            accessibilityLabel="Filter words in lexicon"
+          />
+        </View>
+
+        {/* Part of Speech Filter */}
+        <View style={styles.filterSection}>
+          <POSFilter
+            value={posFilter}
+            onChange={setPosFilter}
+            counts={posCounts}
+          />
+        </View>
+      </View>
+
       <FlatList
         data={displayedItems}
         keyExtractor={(item) => String(item.entry.id)}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        ListHeaderComponent={
-          <View style={styles.headerContainer}>
-            <View style={styles.titleRow}>
-              <View>
-                <Text style={styles.kicker}>THE COLLECTION</Text>
-                <Text style={styles.title} accessibilityRole="header">
-                  The <Text>Lexicon</Text>
-                </Text>
-              </View>
-              <View style={styles.countBadge}>
-                <Text style={styles.countText}>
-                  {displayedItems.length} of {totalCount}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={styles.description}>
-              Browse all verified entries. Filter by grammatical category or search by term.
-            </Text>
-
-            {/* Scoped local search */}
-            <View style={styles.searchSection}>
-              <SearchBar
-                value={localQuery}
-                onChangeText={setLocalQuery}
-                onClear={() => setLocalQuery('')}
-                placeholder="Filter words in lexicon..."
-                accessibilityLabel="Filter words in lexicon"
-              />
-            </View>
-
-            {/* Part of Speech Filter */}
-            <View style={styles.filterSection}>
-              <POSFilter
-                value={posFilter}
-                onChange={setPosFilter}
-                counts={posCounts}
-              />
-            </View>
-          </View>
-        }
         renderItem={({ item }) => (
           <EntryCard
             entry={item.entry}
             searchResult={item.searchResult}
             isBookmarked={isBookmarked(item.entry.id)}
             onPress={() => handleSelectEntry(item.entry)}
+            onToggleBookmark={() => toggleBookmark(item.entry.id)}
           />
         )}
         ListEmptyComponent={
@@ -201,9 +202,13 @@ function createStyles(colors: ThemeColors) {
       color: colors.muted,
       textAlign: 'center',
     },
-    headerContainer: {
+    pinnedConsole: {
+      paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
       paddingBottom: spacing.xs,
+      backgroundColor: colors.canvasPaper,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line,
     },
     titleRow: {
       flexDirection: 'row',

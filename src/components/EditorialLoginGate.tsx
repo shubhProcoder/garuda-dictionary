@@ -23,10 +23,22 @@ export const EDITORIAL_SESSION_KEY = '@garuda:editorial_session:v1';
 
 const AGENCY_EASE = Easing.bezier(0.16, 1, 0.3, 1);
 
+const loginLockListeners = new Set<() => void>();
+
+export async function lockEditorialSession(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(EDITORIAL_SESSION_KEY);
+  } catch {
+    // ignore storage failures
+  }
+  loginLockListeners.forEach((listener) => listener());
+}
+
 export interface EditorialLoginGateProps {
   /** Override visibility for testing or controlled flows. */
   forceVisible?: boolean;
   onAuthenticated?: () => void;
+  onBlockingChange?: (blocking: boolean) => void;
 }
 
 /**
@@ -36,6 +48,7 @@ export interface EditorialLoginGateProps {
 export function EditorialLoginGate({
   forceVisible,
   onAuthenticated,
+  onBlockingChange,
 }: EditorialLoginGateProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -80,10 +93,25 @@ export function EditorialLoginGate({
         setIsCheckingSession(false);
       });
 
+    const handleLock = () => {
+      if (!mountedRef.current) return;
+      submittingRef.current = false;
+      fadeAnim.setValue(1);
+      exitScale.setValue(1);
+      setIsCheckingSession(false);
+      setIsVisible(true);
+    };
+    loginLockListeners.add(handleLock);
+
     return () => {
       mountedRef.current = false;
+      loginLockListeners.delete(handleLock);
     };
-  }, [forceVisible]);
+  }, [forceVisible, fadeAnim, exitScale]);
+
+  useEffect(() => {
+    onBlockingChange?.(isCheckingSession || isVisible);
+  }, [isCheckingSession, isVisible, onBlockingChange]);
 
   useEffect(() => {
     if (!isVisible || isCheckingSession) return;

@@ -27,7 +27,9 @@ import { useSearch } from '../../hooks/useSearch';
 import {
   isOnboardingCompleted,
   setOnboardingCompleted,
+  subscribeOnboardingReset,
 } from '../../storage/onboarding';
+import { useRootOverlayActive } from '../../storage/startupCoordinator';
 import { motionCurves, motionDurations, useReducedMotion } from '../../theme/motion';
 import { ThemeColors, spacing, typography } from '../../theme/tokens';
 import { DictionaryEntry, SearchResult } from '../../types/dictionary';
@@ -45,6 +47,7 @@ export default function SearchScreen() {
 
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const isRootOverlayActive = useRootOverlayActive();
 
   // Subtle crossfade when swapping between idle discovery and active search results
   const contentFadeAnim = useRef(new Animated.Value(1)).current;
@@ -60,8 +63,14 @@ export default function SearchScreen() {
       .catch((err) => {
         console.warn('Failed to check onboarding status:', err);
       });
+    const unsubscribe = subscribeOnboardingReset(() => {
+      if (mounted) {
+        setShowOnboarding(true);
+      }
+    });
     return () => {
       mounted = false;
+      unsubscribe();
     };
   }, []);
 
@@ -296,9 +305,9 @@ export default function SearchScreen() {
         />
       </Animated.View>
 
-      {/* First-Run Onboarding Modal Overlay */}
+      {/* First-Run Onboarding Modal Overlay (waits for Launch & Login overlays) */}
       <FirstRunWelcome
-        visible={showOnboarding}
+        visible={showOnboarding && !isRootOverlayActive}
         onStartExploring={handleDismissOnboarding}
         onSkip={handleDismissOnboarding}
       />

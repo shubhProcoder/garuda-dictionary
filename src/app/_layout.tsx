@@ -1,10 +1,14 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EditorialLoginGate } from '../components/EditorialLoginGate';
-import { LaunchSignature } from '../components/LaunchSignature';
+import {
+  LaunchSignature,
+  hasLaunchSignaturePlayed,
+} from '../components/LaunchSignature';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
+import { setRootOverlayActive } from '../storage/startupCoordinator';
 
 // Prevent native splash screen from auto-hiding until initial layout is ready
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -13,6 +17,15 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 function RootNavigation() {
   const { colors, isDark, isReady } = useTheme();
+  const [launchDone, setLaunchDone] = useState(() => hasLaunchSignaturePlayed());
+  const [loginBlocking, setLoginBlocking] = useState(true);
+
+  useEffect(() => {
+    setRootOverlayActive(!launchDone || loginBlocking);
+    return () => {
+      setRootOverlayActive(false);
+    };
+  }, [launchDone, loginBlocking]);
 
   useEffect(() => {
     // Hide native splash screen once the theme and initial preferences are ready
@@ -75,8 +88,8 @@ function RootNavigation() {
           }}
         />
       </Stack>
-      <EditorialLoginGate />
-      <LaunchSignature />
+      <EditorialLoginGate onBlockingChange={setLoginBlocking} />
+      <LaunchSignature onComplete={() => setLaunchDone(true)} />
     </>
   );
 }

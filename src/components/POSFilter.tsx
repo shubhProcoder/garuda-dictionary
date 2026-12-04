@@ -81,8 +81,8 @@ function createStyles(colors: ThemeColors) {
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs + 2,
-      minHeight: 38,
+      paddingVertical: spacing.xs + 4,
+      minHeight: 42,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: 'transparent',
@@ -90,7 +90,7 @@ function createStyles(colors: ThemeColors) {
     },
     chipSelected: {
       borderColor: colors.primaryCobalt,
-      backgroundColor: colors.elevatedSurface,
+      backgroundColor: colors.cobaltSurface,
     },
     chipPressed: {
       backgroundColor: colors.paperDeep,

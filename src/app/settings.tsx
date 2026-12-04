@@ -1,10 +1,13 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { lockEditorialSession } from '../components/EditorialLoginGate';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
 import { useDictionary } from '../hooks/useDictionary';
+import { resetOnboarding } from '../storage/onboarding';
 import { DevanagariReadingSize, ThemePreference } from '../storage/settings';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
 
@@ -47,12 +50,24 @@ export default function SettingsScreen() {
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const handleReplayWelcome = async () => {
+    await resetOnboarding();
+    router.back();
+  };
+
+  const handleLockLexicon = async () => {
+    await lockEditorialSession();
+  };
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={[
         styles.contentContainer,
-        { paddingBottom: Math.max(insets.bottom, spacing.xl) + spacing.xl },
+        {
+          paddingTop: Math.max(insets.top + spacing.sm, spacing.xl),
+          paddingBottom: Math.max(insets.bottom, spacing.xl) + spacing.xl,
+        },
       ]}
     >
       {/* Back Button */}
@@ -229,6 +244,62 @@ export default function SettingsScreen() {
             everyday Roman spellings (dharm, dharam), typo-tolerant queries (dhrm),
             and reverse English meaning lookups (duty, peace).
           </Text>
+        </View>
+      </View>
+
+      {/* 5. Session & Onboarding Controls */}
+      <View style={styles.card}>
+        <Text style={styles.cardHeader} accessibilityRole="header">
+          SESSION & GUIDE
+        </Text>
+        <Text style={styles.sectionSubtitle}>
+          Manage your onboarding walkthrough or return to the editorial access gate.
+        </Text>
+
+        <View style={styles.optionsRow}>
+          <Pressable
+            onPress={handleReplayWelcome}
+            accessibilityRole="button"
+            accessibilityLabel="Replay welcome guide"
+            style={({ pressed }) => [
+              styles.actionRowButton,
+              pressed && styles.optionChipPressed,
+            ]}
+          >
+            <View style={styles.actionRowContent}>
+              <MaterialIcons
+                name="menu-book"
+                size={18}
+                color={colors.primaryCobalt}
+              />
+              <Text style={styles.rowLabel}>Replay Welcome Guide</Text>
+            </View>
+            <MaterialIcons
+              name="chevron-right"
+              size={18}
+              color={colors.muted}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={handleLockLexicon}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out to editorial access gate"
+            style={({ pressed }) => [
+              styles.actionRowButton,
+              pressed && styles.optionChipPressed,
+            ]}
+          >
+            <View style={styles.actionRowContent}>
+              <MaterialIcons name="lock-outline" size={18} color={colors.muted} />
+              <Text style={styles.rowLabel}>Lock Lexicon (Access Gate)</Text>
+            </View>
+            <MaterialIcons
+              name="chevron-right"
+              size={18}
+              color={colors.muted}
+            />
+          </Pressable>
         </View>
       </View>
     </ScrollView>
@@ -468,6 +539,23 @@ function createStyles(theme: ThemeColors) {
       fontSize: typography.fontSize.caption,
       color: theme.muted,
       lineHeight: 18,
+    },
+    actionRowButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 2,
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: theme.line,
+      borderRadius: borderRadius.sm,
+      backgroundColor: theme.paperDeep,
+    },
+    actionRowContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
   });
 }

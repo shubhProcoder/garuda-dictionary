@@ -4,6 +4,14 @@ export const ONBOARDING_STORAGE_KEY = '@garuda:onboarding:v1';
 
 // In-memory fallback so AsyncStorage errors never trap the user or block the app
 let inMemoryCompleted: boolean | null = null;
+const resetListeners = new Set<() => void>();
+
+export function subscribeOnboardingReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => {
+    resetListeners.delete(listener);
+  };
+}
 
 /**
  * Returns whether the user has previously completed or skipped the first-run onboarding.
@@ -48,6 +56,7 @@ export async function setOnboardingCompleted(): Promise<void> {
  */
 export async function resetOnboarding(): Promise<void> {
   inMemoryCompleted = false;
+  resetListeners.forEach((listener) => listener());
 
   try {
     await AsyncStorage.removeItem(ONBOARDING_STORAGE_KEY);

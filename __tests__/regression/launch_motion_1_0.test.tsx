@@ -5,7 +5,12 @@ import { AccessibilityInfo, Animated, View } from 'react-native';
 import {
   EDITORIAL_SESSION_KEY,
   EditorialLoginGate,
+  lockEditorialSession,
 } from '../../src/components/EditorialLoginGate';
+import {
+  setRootOverlayActive,
+  useRootOverlayActive,
+} from '../../src/storage/startupCoordinator';
 import { FirstRunWelcome } from '../../src/components/FirstRunWelcome';
 import {
   LAST_LAUNCH_DATE_KEY,
@@ -253,5 +258,42 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
       EDITORIAL_SESSION_KEY,
       'true'
     );
+  });
+
+  it('startupCoordinator synchronizes root overlay blocking state cleanly', () => {
+    setRootOverlayActive(true);
+    function GateProbe() {
+      const active = useRootOverlayActive();
+      return <View testID="gate-probe" accessibilityLabel={active ? 'blocked' : 'open'} />;
+    }
+
+    const { getByTestId } = render(<GateProbe />);
+    expect(getByTestId('gate-probe').props.accessibilityLabel).toBe('blocked');
+
+    act(() => {
+      setRootOverlayActive(false);
+    });
+    expect(getByTestId('gate-probe').props.accessibilityLabel).toBe('open');
+  });
+
+  it('lockEditorialSession clears session and restores EditorialLoginGate', async () => {
+    jest.useRealTimers();
+    await AsyncStorage.setItem(EDITORIAL_SESSION_KEY, 'true');
+
+    const { queryByTestId, findByText } = render(
+      <ThemeProvider>
+        <EditorialLoginGate />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      expect(queryByTestId('editorial-login-gate')).toBeNull();
+    });
+
+    await act(async () => {
+      await lockEditorialSession();
+    });
+
+    expect(await findByText('SIGN IN TO THE LEXICON')).toBeTruthy();
   });
 });
