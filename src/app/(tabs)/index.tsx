@@ -1,9 +1,11 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -31,7 +33,7 @@ import {
 } from '../../storage/onboarding';
 import { useRootOverlayActive } from '../../storage/startupCoordinator';
 import { motionCurves, motionDurations, useReducedMotion } from '../../theme/motion';
-import { ThemeColors, spacing, typography } from '../../theme/tokens';
+import { ThemeColors, borderRadius, spacing, typography } from '../../theme/tokens';
 import { DictionaryEntry, SearchResult } from '../../types/dictionary';
 
 export default function SearchScreen() {
@@ -261,6 +263,37 @@ export default function SearchScreen() {
                         onSelectQuery={handleSelectRecentQuery}
                         onClear={clearRecents}
                       />
+
+                      <Pressable
+                        onPress={() => router.push('/compose')}
+                        accessibilityRole="button"
+                        accessibilityLabel="Open Format and Adapt message composer"
+                        style={({ pressed }) => [
+                          styles.composeBanner,
+                          pressed && styles.composeBannerPressed,
+                        ]}
+                      >
+                        <View style={styles.composeBannerIcon}>
+                          <MaterialIcons
+                            name="translate"
+                            size={18}
+                            color={colors.primaryCobalt}
+                          />
+                        </View>
+                        <View style={styles.composeBannerText}>
+                          <Text style={styles.composeBannerTitle}>
+                            Format & Adapt Message
+                          </Text>
+                          <Text style={styles.composeBannerSub}>
+                            Polish rough drafts & adapt tone across Indian regions
+                          </Text>
+                        </View>
+                        <MaterialIcons
+                          name="chevron-right"
+                          size={18}
+                          color={colors.muted}
+                        />
+                      </Pressable>
                     </>
                   )}
 
@@ -390,6 +423,46 @@ function createStyles(colors: ThemeColors) {
       color: colors.primaryCobalt,
       fontWeight: typography.fontWeight.semibold,
       fontVariant: ['tabular-nums'],
+    },
+    composeBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+      padding: spacing.md,
+      minHeight: 56,
+      backgroundColor: colors.elevatedSurface,
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primaryCobalt,
+      borderRadius: borderRadius.md,
+    },
+    composeBannerPressed: {
+      backgroundColor: colors.pressedSurface,
+      transform: [{ scale: 0.99 }],
+    },
+    composeBannerIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: borderRadius.sm,
+      backgroundColor: colors.cobaltSurface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    composeBannerText: {
+      flex: 1,
+      gap: 2,
+    },
+    composeBannerTitle: {
+      fontSize: typography.fontSize.body,
+      fontWeight: typography.fontWeight.bold,
+      color: colors.primaryText,
+    },
+    composeBannerSub: {
+      fontSize: typography.fontSize.caption,
+      color: colors.muted,
     },
     idleDiscoveryContainer: {
       paddingTop: spacing.xs,

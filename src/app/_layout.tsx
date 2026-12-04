@@ -87,6 +87,14 @@ function RootNavigation() {
             headerBackTitle: 'Back',
           }}
         />
+        <Stack.Screen
+          name="compose"
+          options={{
+            headerShown: false,
+            title: 'FORMAT & ADAPT',
+            headerBackTitle: 'Back',
+          }}
+        />
       </Stack>
       <EditorialLoginGate onBlockingChange={setLoginBlocking} />
       <LaunchSignature onComplete={() => setLaunchDone(true)} />

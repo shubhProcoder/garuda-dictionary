@@ -96,6 +96,9 @@ export default function EntryDetailScreen() {
         onToggleBookmark={() => toggleBookmark(entry.id)}
         onBack={() => router.back()}
         matchContext={matchContext}
+        onOpenCompose={(seed) =>
+          router.push({ pathname: '/compose', params: { seed } })
+        }
       />
     </SafeAreaView>
   );

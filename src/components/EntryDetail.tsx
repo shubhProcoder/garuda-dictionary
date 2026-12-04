@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
+import { getEntryRegisterGuide } from '../engine/registerAdapter';
 import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
 import { DictionaryEntry, MatchType, MatchedField } from '../types/dictionary';
@@ -30,6 +31,7 @@ export interface EntryDetailProps {
   onToggleBookmark: () => void;
   onBack?: () => void;
   matchContext?: MatchContext;
+  onOpenCompose?: (seedWord: string) => void;
 }
 
 /**
@@ -87,6 +89,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
   onToggleBookmark,
   onBack,
   matchContext,
+  onOpenCompose,
 }) => {
   const { colors } = useTheme();
   const { devanagariScale } = useReadingSize();
@@ -208,6 +211,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
   };
 
   const matchBadge = getMatchBadgeLabel(matchContext?.matchType);
+  const registerGuide = useMemo(() => getEntryRegisterGuide(entry), [entry]);
   const headwordFontSize = Math.round(typography.fontSize.headwordLarge * devanagariScale);
   const headwordLineHeight = devanagariLineHeight(headwordFontSize);
 
@@ -441,6 +445,54 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
           <View style={styles.exampleCard}>
             <Text style={styles.exampleText}>{entry.example}</Text>
             <Text style={styles.exampleCaption}>HINDI USAGE EXAMPLE</Text>
+          </View>
+        </View>
+
+        <View style={styles.divider} />
+
+        {/* Register & Usage (Use vs Avoid + Regional Tip) */}
+        <View style={styles.section}>
+          <View style={styles.registerHeaderRow}>
+            <Text style={styles.sectionLabel}>REGISTER & USAGE</Text>
+            <View style={styles.formalityBadge}>
+              <Text style={styles.formalityBadgeText}>
+                {registerGuide.formality.toUpperCase()}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.registerCard}>
+            <View style={styles.registerRow}>
+              <MaterialIcons
+                name="check-circle"
+                size={16}
+                color={colors.semanticEmerald}
+              />
+              <Text style={styles.registerUseText}>{registerGuide.useGuidance}</Text>
+            </View>
+            <View style={styles.registerRow}>
+              <MaterialIcons
+                name="cancel"
+                size={16}
+                color={colors.warningAmber}
+              />
+              <Text style={styles.registerAvoidText}>
+                {registerGuide.avoidGuidance}
+              </Text>
+            </View>
+            <Text style={styles.registerTip}>{registerGuide.regionalTip}</Text>
+            {onOpenCompose && (
+              <Pressable
+                onPress={() => onOpenCompose(entry.headword)}
+                accessibilityRole="button"
+                accessibilityLabel="Adapt this word in composer"
+                style={({ pressed }) => [
+                  styles.adaptButton,
+                  pressed && styles.actionButtonPressed,
+                ]}
+              >
+                <Text style={styles.adaptButtonText}>Adapt in Composer →</Text>
+              </Pressable>
+            )}
           </View>
         </View>
 
@@ -765,6 +817,74 @@ function createStyles(theme: ThemeColors) {
       fontWeight: typography.fontWeight.bold,
       letterSpacing: 1,
       marginTop: spacing.sm,
+    },
+    registerHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+    },
+    formalityBadge: {
+      backgroundColor: theme.cobaltSurface,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: borderRadius.xs,
+    },
+    formalityBadgeText: {
+      fontSize: typography.fontSize.badge - 1,
+      color: theme.primaryCobalt,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 0.8,
+    },
+    registerCard: {
+      backgroundColor: theme.elevatedSurface,
+      borderWidth: 1,
+      borderColor: theme.line,
+      borderRadius: borderRadius.md,
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    registerRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+    },
+    registerUseText: {
+      flex: 1,
+      fontSize: typography.fontSize.caption,
+      color: theme.primaryText,
+      fontWeight: typography.fontWeight.medium,
+      lineHeight: 18,
+    },
+    registerAvoidText: {
+      flex: 1,
+      fontSize: typography.fontSize.caption,
+      color: theme.muted,
+      lineHeight: 18,
+    },
+    registerTip: {
+      fontSize: typography.fontSize.caption - 1,
+      color: theme.muted,
+      lineHeight: 16,
+      fontStyle: 'italic',
+      paddingTop: spacing.xs,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.line,
+    },
+    adaptButton: {
+      alignSelf: 'flex-start',
+      minHeight: 40,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs + 2,
+      borderRadius: borderRadius.sm,
+      backgroundColor: theme.cobaltSurface,
+      marginTop: spacing.xs,
+    },
+    adaptButtonText: {
+      fontSize: typography.fontSize.caption,
+      color: theme.primaryCobalt,
+      fontWeight: typography.fontWeight.bold,
     },
 
     /* Spellings */
