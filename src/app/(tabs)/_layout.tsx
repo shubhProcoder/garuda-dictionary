@@ -58,6 +58,17 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="study"
+        options={{
+          title: 'Study',
+          tabBarLabel: 'Study',
+          tabBarAccessibilityLabel: 'Daily study and recall tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="study" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="saved"
         options={{
           title: 'Saved',
