@@ -69,6 +69,17 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="folio"
+        options={{
+          title: 'Folio',
+          tabBarLabel: 'Folio',
+          tabBarAccessibilityLabel: 'Vocabulary mastery folio and calendar tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="folio" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="saved"
         options={{
           title: 'Saved',

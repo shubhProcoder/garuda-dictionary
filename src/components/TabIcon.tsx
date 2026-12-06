@@ -3,7 +3,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 export interface TabIconProps {
-  name: 'search' | 'lexicon' | 'study' | 'saved' | 'history';
+  name: 'search' | 'lexicon' | 'study' | 'folio' | 'saved' | 'history';
   color: string;
   focused: boolean;
 }
@@ -15,6 +15,7 @@ const ICON_NAME_MAP: Record<
   search: { focused: 'search', unfocused: 'search' },
   lexicon: { focused: 'menu-book', unfocused: 'menu-book' },
   study: { focused: 'school', unfocused: 'school' },
+  folio: { focused: 'auto-stories', unfocused: 'auto-stories' },
   saved: { focused: 'bookmark', unfocused: 'bookmark-outline' },
   history: { focused: 'history', unfocused: 'history' },
 };
