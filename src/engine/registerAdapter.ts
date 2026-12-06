@@ -470,7 +470,8 @@ export function formatAndAdaptDraft(
     .replace(/\br\b/gi, 'are')
     .replace(/\bi\b/g, 'I')
     .replace(/\s+([,.!?])/g, '$1')
-    .replace(/([,.!?])([^\s])/g, '$1 $2');
+    .replace(/([,.!?])([^\s])/g, '$1 $2')
+    .replace(/([.!?]\s+)([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
 
   if (polished.length > 0) {
     polished = polished.charAt(0).toUpperCase() + polished.slice(1);

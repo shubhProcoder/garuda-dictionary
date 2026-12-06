@@ -1,12 +1,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lockEditorialSession } from '../components/EditorialLoginGate';
 import { useReadingSize, useTheme } from '../context/ThemeContext';
 import { useDictionary } from '../hooks/useDictionary';
+import { useLearning } from '../hooks/useLearning';
 import { resetOnboarding } from '../storage/onboarding';
 import { DevanagariReadingSize, ThemePreference } from '../storage/settings';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
@@ -47,6 +48,8 @@ export default function SettingsScreen() {
 
   const { colors, themePreference, setThemePreference } = useTheme();
   const { readingSize, devanagariScale, setReadingSize } = useReadingSize();
+  const { resetProgress } = useLearning();
+  const [progressResetNotice, setProgressResetNotice] = useState(false);
 
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -57,6 +60,11 @@ export default function SettingsScreen() {
 
   const handleLockLexicon = async () => {
     await lockEditorialSession();
+  };
+
+  const handleResetStudyProgress = async () => {
+    await resetProgress();
+    setProgressResetNotice(true);
   };
 
   return (
@@ -293,6 +301,28 @@ export default function SettingsScreen() {
             <View style={styles.actionRowContent}>
               <MaterialIcons name="lock-outline" size={18} color={colors.muted} />
               <Text style={styles.rowLabel}>Lock Lexicon (Access Gate)</Text>
+            </View>
+            <MaterialIcons
+              name="chevron-right"
+              size={18}
+              color={colors.muted}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={handleResetStudyProgress}
+            accessibilityRole="button"
+            accessibilityLabel="Reset study progress and mastery history"
+            style={({ pressed }) => [
+              styles.actionRowButton,
+              pressed && styles.optionChipPressed,
+            ]}
+          >
+            <View style={styles.actionRowContent}>
+              <MaterialIcons name="restart-alt" size={18} color={colors.warningAmber} />
+              <Text style={styles.rowLabel}>
+                {progressResetNotice ? 'Study Progress Reset ✓' : 'Reset Study Progress'}
+              </Text>
             </View>
             <MaterialIcons
               name="chevron-right"

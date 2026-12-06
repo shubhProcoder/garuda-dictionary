@@ -21,16 +21,18 @@ export default function TabLayout() {
           backgroundColor: colors.elevatedSurface,
           borderTopColor: colors.line,
           borderTopWidth: 1,
-          height: 68 + bottomInset,
-          paddingBottom: Math.max(bottomInset, 10),
-          paddingTop: 6,
+          height: 72 + bottomInset,
+          paddingBottom: Math.max(bottomInset, 8),
+          paddingTop: 4,
         },
         tabBarItemStyle: {
-          paddingVertical: 2,
+          paddingVertical: 4,
+          justifyContent: 'center',
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          lineHeight: 14,
+          lineHeight: 15,
+          marginBottom: 2,
           fontWeight: typography.fontWeight.semibold,
         },
       }}
@@ -38,22 +40,11 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Search',
-          tabBarLabel: 'Search',
-          tabBarAccessibilityLabel: 'Search dictionary tab',
+          title: 'Index',
+          tabBarLabel: 'Index',
+          tabBarAccessibilityLabel: 'Search and discover dictionary index tab',
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="search" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="lexicon"
-        options={{
-          title: 'Lexicon',
-          tabBarLabel: 'Lexicon',
-          tabBarAccessibilityLabel: 'Browse lexicon collection tab',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="lexicon" color={color} focused={focused} />
           ),
         }}
       />
@@ -80,25 +71,24 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="lexicon"
+        options={{
+          href: null,
+          title: 'Lexicon',
+        }}
+      />
+      <Tabs.Screen
         name="saved"
         options={{
+          href: null,
           title: 'Saved',
-          tabBarLabel: 'Saved',
-          tabBarAccessibilityLabel: 'Saved bookmarked words tab',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="saved" color={color} focused={focused} />
-          ),
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
+          href: null,
           title: 'History',
-          tabBarLabel: 'History',
-          tabBarAccessibilityLabel: 'Search history tab',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="history" color={color} focused={focused} />
-          ),
         }}
       />
     </Tabs>

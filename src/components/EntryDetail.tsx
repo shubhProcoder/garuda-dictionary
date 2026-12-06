@@ -17,6 +17,7 @@ import { getEntryRegisterGuide } from '../engine/registerAdapter';
 import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 import { ThemeColors, borderRadius, devanagariLineHeight, spacing, typography } from '../theme/tokens';
 import { DictionaryEntry, MatchType, MatchedField } from '../types/dictionary';
+import { MasteryState } from '../types/learning';
 
 export interface MatchContext {
   query: string;
@@ -32,6 +33,7 @@ export interface EntryDetailProps {
   onBack?: () => void;
   matchContext?: MatchContext;
   onOpenCompose?: (seedWord: string) => void;
+  mastery?: MasteryState;
 }
 
 /**
@@ -90,6 +92,7 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
   onBack,
   matchContext,
   onOpenCompose,
+  mastery,
 }) => {
   const { colors } = useTheme();
   const { devanagariScale } = useReadingSize();
@@ -273,12 +276,33 @@ export const EntryDetail: React.FC<EntryDetailProps> = ({
           </Animated.View>
         </View>
 
-        {/* Topline Entry ID */}
+        {/* Topline Entry ID & Mastery Status */}
         <View style={styles.topline}>
           <Text style={styles.toplineLabel}>
             DICTIONARY ENTRY{' '}
             <Text style={styles.toplineId}>/ #{entryIdFormatted}</Text>
           </Text>
+          {mastery && (
+            <View
+              style={[
+                styles.masteryBadge,
+                mastery === 'mastered' && styles.masteryBadgeMastered,
+                mastery === 'familiar' && styles.masteryBadgeFamiliar,
+                mastery === 'learning' && styles.masteryBadgeLearning,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.masteryBadgeText,
+                  mastery === 'mastered' && styles.masteryBadgeMasteredText,
+                  mastery === 'familiar' && styles.masteryBadgeFamiliarText,
+                  mastery === 'learning' && styles.masteryBadgeLearningText,
+                ]}
+              >
+                {mastery.toUpperCase()}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Optional "WHY THIS MATCHED" Card (shown only when opened from Search) */}
@@ -586,7 +610,40 @@ function createStyles(theme: ThemeColors) {
       letterSpacing: 1,
     },
     topline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       marginBottom: spacing.lg,
+    },
+    masteryBadge: {
+      backgroundColor: theme.paperDeep,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: borderRadius.xs,
+    },
+    masteryBadgeMastered: {
+      backgroundColor: theme.limeHighlight,
+    },
+    masteryBadgeFamiliar: {
+      backgroundColor: theme.cobaltSurface,
+    },
+    masteryBadgeLearning: {
+      backgroundColor: theme.amberSurface,
+    },
+    masteryBadgeText: {
+      fontSize: typography.fontSize.badge - 1,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 0.8,
+      color: theme.muted,
+    },
+    masteryBadgeMasteredText: {
+      color: theme.textOnLime,
+    },
+    masteryBadgeFamiliarText: {
+      color: theme.primaryCobalt,
+    },
+    masteryBadgeLearningText: {
+      color: theme.warningAmber,
     },
     toplineLabel: {
       fontSize: typography.fontSize.badge,

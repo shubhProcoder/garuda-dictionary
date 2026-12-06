@@ -13,6 +13,7 @@ import { EntryDetail, MatchContext } from '../../components/EntryDetail';
 import { useTheme } from '../../context/ThemeContext';
 import { useBookmarks } from '../../hooks/useBookmarks';
 import { useDictionary } from '../../hooks/useDictionary';
+import { useLearning } from '../../hooks/useLearning';
 import { ThemeColors, borderRadius, spacing, typography } from '../../theme/tokens';
 import { MatchType, MatchedField } from '../../types/dictionary';
 
@@ -33,6 +34,7 @@ export default function EntryDetailScreen() {
 
   const { getEntryById, isLoading: isDictLoading } = useDictionary();
   const { isBookmarked, toggleBookmark } = useBookmarks();
+  const { getWordMastery } = useLearning();
 
   if (isDictLoading) {
     return (
@@ -96,6 +98,7 @@ export default function EntryDetailScreen() {
         onToggleBookmark={() => toggleBookmark(entry.id)}
         onBack={() => router.back()}
         matchContext={matchContext}
+        mastery={getWordMastery(entry.id)}
         onOpenCompose={(seed) =>
           router.push({ pathname: '/compose', params: { seed } })
         }

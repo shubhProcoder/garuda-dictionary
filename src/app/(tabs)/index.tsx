@@ -24,6 +24,7 @@ import { WordOfTheDay, getTodayIndex } from '../../components/WordOfTheDay';
 import { useTheme } from '../../context/ThemeContext';
 import { useBookmarks } from '../../hooks/useBookmarks';
 import { useDictionary } from '../../hooks/useDictionary';
+import { useLearning } from '../../hooks/useLearning';
 import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useSearch } from '../../hooks/useSearch';
 import {
@@ -44,7 +45,8 @@ export default function SearchScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const { entries, index, isLoading: isDictLoading, error } = useDictionary();
-  const { isBookmarked, toggleBookmark } = useBookmarks();
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks();
+  const { getCounts, getDailyQueue } = useLearning();
   const { recents, addRecent, clearRecents } = useRecentSearches();
 
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -121,6 +123,12 @@ export default function SearchScreen() {
     if (entries.length === 0) return null;
     return entries[getTodayIndex(entries.length)] ?? null;
   }, [entries]);
+
+  const learningCounts = useMemo(() => getCounts(entries), [getCounts, entries]);
+  const dailyQueue = useMemo(
+    () => getDailyQueue(entries, bookmarks),
+    [getDailyQueue, entries, bookmarks]
+  );
 
   const displayedItems = useMemo(() => {
     if (hasQuery) {
@@ -263,6 +271,38 @@ export default function SearchScreen() {
                         onSelectQuery={handleSelectRecentQuery}
                         onClear={clearRecents}
                       />
+
+                      <Pressable
+                        onPress={() => router.push('/(tabs)/study')}
+                        accessibilityRole="button"
+                        accessibilityLabel="Open daily 5-word study session"
+                        style={({ pressed }) => [
+                          styles.composeBanner,
+                          styles.studyBanner,
+                          pressed && styles.composeBannerPressed,
+                        ]}
+                      >
+                        <View style={styles.studyBannerIcon}>
+                          <MaterialIcons
+                            name="school"
+                            size={18}
+                            color={colors.textOnLime}
+                          />
+                        </View>
+                        <View style={styles.composeBannerText}>
+                          <Text style={styles.composeBannerTitle}>
+                            Daily Study · {dailyQueue.completedIds.length}/{dailyQueue.words.length}
+                          </Text>
+                          <Text style={styles.composeBannerSub}>
+                            {learningCounts.mastered} mastered · {learningCounts.due} due for recall
+                          </Text>
+                        </View>
+                        <MaterialIcons
+                          name="chevron-right"
+                          size={18}
+                          color={colors.muted}
+                        />
+                      </Pressable>
 
                       <Pressable
                         onPress={() => router.push('/compose')}
@@ -463,6 +503,18 @@ function createStyles(colors: ThemeColors) {
     composeBannerSub: {
       fontSize: typography.fontSize.caption,
       color: colors.muted,
+    },
+    studyBanner: {
+      borderLeftColor: colors.limeHighlight,
+      marginBottom: 0,
+    },
+    studyBannerIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: borderRadius.sm,
+      backgroundColor: colors.limeHighlight,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     idleDiscoveryContainer: {
       paddingTop: spacing.xs,
