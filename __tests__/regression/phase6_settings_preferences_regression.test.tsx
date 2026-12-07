@@ -66,13 +66,13 @@ describe('Phase 6 — Settings, Theme System and Reading Preferences Regression 
 
   describe('1. Global Theme System & Tokens', () => {
     it('matches the exact approved Garuda Light Palette tokens', () => {
-      expect(lightThemeColors.canvasPaper).toBe('#FAF7F2');
+      expect(lightThemeColors.canvasPaper).toBe('#F6F8FC');
       expect(lightThemeColors.elevatedSurface).toBe('#FFFFFF');
       expect(lightThemeColors.primaryCobalt).toBe('#2B4AE8');
       expect(lightThemeColors.phoneticViolet).toBe('#7B3FE4');
       expect(lightThemeColors.semanticEmerald).toBe('#059669');
       expect(lightThemeColors.warningAmber).toBe('#D97706');
-      expect(lightThemeColors.primaryText).toBe('#111827');
+      expect(lightThemeColors.primaryText).toBe('#0F172A');
       expect(lightThemeColors.limeHighlight).toBe('#C8F36B');
     });
 
