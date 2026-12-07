@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../../components/AppHeader';
+import { GameCabinet } from '../../components/GameCabinet';
 import { useReadingSize, useTheme } from '../../context/ThemeContext';
 import { getDistractorMeanings } from '../../engine/dailySelection';
 import { isWeakWord } from '../../engine/spacedRepetition';
@@ -573,6 +574,9 @@ export default function StudyScreen() {
             )}
           </View>
         )}
+
+        {/* The Game Cabinet */}
+        <GameCabinet entries={entries} />
       </ScrollView>
     </SafeAreaView>
   );
