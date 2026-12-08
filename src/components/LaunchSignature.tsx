@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
@@ -9,7 +8,10 @@ const GARUDA_EMBLEM = require('../../assets/garuda-emblem.png');
 
 export const LAST_LAUNCH_DATE_KEY = '@garuda:last_launch_date:v1';
 
-const AGENCY_EASE = Easing.bezier(0.16, 1, 0.3, 1);
+// Slow-to-fast acceleration curve: starts gentle, accelerates swiftly to full wingspan
+const SLOW_TO_FAST_EASE = Easing.bezier(0.65, 0, 0.9, 0.45);
+const SETTLE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
+const GARUDA_CRIMSON = '#D32F2F';
 
 let hasPlayedColdLaunch = false;
 
@@ -29,32 +31,123 @@ export function getLocalDateKey(date: Date = new Date()): string {
 }
 
 /**
- * Renders the high-resolution Garuda Wing + गरुड Emblem.
+ * Renders the Garuda Wing Emblem.
+ * Supports both static compact crest mode (EditorialLoginGate) and
+ * articulated slow-to-fast wing unfurling into the full-res emblem.
  */
 export function GarudaWingEmblem({
   scale = 1,
   translateY = 0,
+  wingOpenProgress,
   compact = false,
 }: {
   scale?: Animated.AnimatedInterpolation<number> | number;
   translateY?: Animated.AnimatedInterpolation<number> | number;
+  wingOpenProgress?: Animated.Value;
   compact?: boolean;
 }) {
+  if (compact || !wingOpenProgress) {
+    return (
+      <Animated.View
+        style={[
+          styles.emblemWrap,
+          compact ? styles.emblemWrapCompact : styles.emblemWrapFull,
+          { transform: [{ scale }, { translateY }] },
+        ]}
+      >
+        <Image
+          source={GARUDA_EMBLEM}
+          accessibilityLabel="Garuda emblem"
+          resizeMode="contain"
+          style={compact ? styles.emblemImageCompact : styles.emblemImageFull}
+        />
+      </Animated.View>
+    );
+  }
+
+  const leftWingRotate = wingOpenProgress.interpolate({
+    inputRange: [0, 0.85, 1],
+    outputRange: ['-44deg', '-6deg', '0deg'],
+  });
+  const rightWingRotate = wingOpenProgress.interpolate({
+    inputRange: [0, 0.85, 1],
+    outputRange: ['44deg', '6deg', '0deg'],
+  });
+  const wingSpreadX = wingOpenProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.42, 1],
+  });
+  const articulatedOpacity = wingOpenProgress.interpolate({
+    inputRange: [0, 0.65, 0.92, 1],
+    outputRange: [0.95, 1, 0.25, 0],
+  });
+  const emblemCrispOpacity = wingOpenProgress.interpolate({
+    inputRange: [0, 0.55, 0.9, 1],
+    outputRange: [0, 0.35, 0.95, 1],
+  });
+
   return (
     <Animated.View
       style={[
         styles.emblemWrap,
-        compact ? styles.emblemWrapCompact : styles.emblemWrapFull,
-        {
-          transform: [{ scale }, { translateY }],
-        },
+        styles.emblemWrapFull,
+        { transform: [{ scale }, { translateY }] },
       ]}
     >
-      <Image
+      {/* Articulated crimson wings unfolding slow-to-fast */}
+      <Animated.View
+        style={[
+          styles.articulatedRig,
+          { opacity: articulatedOpacity },
+        ]}
+      >
+        <Animated.View
+          style={[
+            styles.wingHalf,
+            styles.wingLeft,
+            {
+              transform: [
+                { rotate: leftWingRotate },
+                { scaleX: wingSpreadX },
+              ],
+            },
+          ]}
+        >
+          <View style={styles.featherTop} />
+          <View style={styles.featherMid} />
+          <View style={styles.featherLow} />
+        </Animated.View>
+
+        <View style={styles.crestCore} />
+
+        <Animated.View
+          style={[
+            styles.wingHalf,
+            styles.wingRight,
+            {
+              transform: [
+                { rotate: rightWingRotate },
+                { scaleX: wingSpreadX },
+              ],
+            },
+          ]}
+        >
+          <View style={[styles.featherTop, styles.featherMirror]} />
+          <View style={[styles.featherMid, styles.featherMirror]} />
+          <View style={[styles.featherLow, styles.featherMirror]} />
+        </Animated.View>
+      </Animated.View>
+
+      {/* High-resolution Garuda emblem locking in cleanly at wing apex */}
+      <Animated.Image
         source={GARUDA_EMBLEM}
         accessibilityLabel="Garuda emblem"
         resizeMode="contain"
-        style={compact ? styles.emblemImageCompact : styles.emblemImageFull}
+        style={[
+          styles.emblemImageFull,
+          styles.emblemOverlayImage,
+          { opacity: emblemCrispOpacity },
+        ]}
       />
     </Animated.View>
   );
@@ -65,11 +158,10 @@ export interface LaunchSignatureProps {
 }
 
 /**
- * "The Opening Signature" — Agency-grade overlapping Launch Choreography:
- * - Overlapping exponential curves (Easing.bezier(0.16, 1, 0.3, 1))
- * - Masked baseline typography reveals (overflow: 'hidden' cuts)
- * - Live micro-breath hold & depth curtain exit (scale 1 -> 1.03, translateY 0 -> -24)
- * - First launch of the day: 3.0s (3000ms); subsequent same-day launches: 1.5s (1500ms)
+ * "The Opening Signature" — Exact 4.0-second cold-launch eagle wing sequence:
+ * - 0ms – 2500ms (2.5s): Slow-to-fast wing opening + emblem rise + Shirorekha & wordmark settle
+ * - 2500ms – 3500ms (1.0s): Crisp full-wingspan hold for 1 full second
+ * - 3500ms – 4000ms (0.5s): Depth curtain transition to Editorial Login / Search Home
  */
 export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const { colors } = useTheme();
@@ -79,12 +171,9 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const mountedRef = useRef(true);
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
-  const emblemOpacity = useRef(new Animated.Value(reducedMotion ? 1 : 0.72)).current;
   const wingProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const ruleProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
-  const titleProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
-  const subtitleProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
-  const breathProgress = useRef(new Animated.Value(0)).current;
+  const wordmarkProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const veilOpacity = useRef(new Animated.Value(1)).current;
   const veilTranslateY = useRef(new Animated.Value(0)).current;
   const veilScale = useRef(new Animated.Value(1)).current;
@@ -99,168 +188,76 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
     hasPlayedColdLaunch = true;
 
-    const runAnimation = async () => {
-      if (reducedMotion) {
-        const fastFade = Animated.timing(veilOpacity, {
+    const sequence = reducedMotion
+      ? Animated.timing(veilOpacity, {
           toValue: 0,
           duration: motionDurations.fast,
           easing: motionCurves.easeOut,
           useNativeDriver: true,
-        });
-        animRef.current = fastFade;
-        fastFade.start(({ finished }) => {
-          if (!mountedRef.current) return;
-          if (finished) {
-            setVisible(false);
-            onComplete?.();
-          }
-        });
-        return;
-      }
+        })
+      : Animated.sequence([
+          // Beat 1 (0ms – 2500ms): Slow-to-fast wing opening + Shirorekha & lockup
+          Animated.parallel([
+            Animated.timing(wingProgress, {
+              toValue: 1,
+              duration: 2100,
+              easing: SLOW_TO_FAST_EASE,
+              useNativeDriver: true,
+            }),
+            Animated.sequence([
+              Animated.delay(1700),
+              Animated.timing(ruleProgress, {
+                toValue: 1,
+                duration: 450,
+                easing: SETTLE_EASE,
+                useNativeDriver: true,
+              }),
+            ]),
+            Animated.sequence([
+              Animated.delay(1950),
+              Animated.timing(wordmarkProgress, {
+                toValue: 1,
+                duration: 550,
+                easing: SETTLE_EASE,
+                useNativeDriver: true,
+              }),
+            ]),
+          ]),
 
-      const todayKey = getLocalDateKey();
-      let isFirstLaunchToday = true;
-      try {
-        const lastDate = await AsyncStorage.getItem(LAST_LAUNCH_DATE_KEY);
-        isFirstLaunchToday = lastDate !== todayKey;
-        if (isFirstLaunchToday) {
-          await AsyncStorage.setItem(LAST_LAUNCH_DATE_KEY, todayKey);
-        }
-      } catch {
-        isFirstLaunchToday = true;
-      }
+          // Beat 2 (2500ms – 3500ms): Stop cleanly for 1.0 full second
+          Animated.delay(1000),
 
-      if (!mountedRef.current) return;
-
-      // Overlapping 3000ms Daily-First vs 1500ms Intraday Timeline
-      const plan = isFirstLaunchToday
-        ? {
-            seed: 280,
-            wingDur: 950,
-            ruleDelay: 720,
-            ruleDur: 520,
-            titleDelay: 980,
-            titleDur: 460,
-            subDelay: 1120,
-            subDur: 420,
-            breathStart: 300,
-            breathDur: 2300,
-            exitDelay: 2600,
-            exitDur: 400,
-          }
-        : {
-            seed: 150,
-            wingDur: 520,
-            ruleDelay: 360,
-            ruleDur: 300,
-            titleDelay: 480,
-            titleDur: 280,
-            subDelay: 560,
-            subDur: 260,
-            breathStart: 150,
-            breathDur: 1100,
-            exitDelay: 1250,
-            exitDur: 250,
-          };
-
-      const composite = Animated.parallel([
-        // Track A: Emblem opacity + Wing expansion
-        Animated.sequence([
-          Animated.timing(emblemOpacity, {
-            toValue: 1,
-            duration: plan.seed,
-            easing: motionCurves.easeOut,
-            useNativeDriver: true,
-          }),
-          Animated.timing(wingProgress, {
-            toValue: 1,
-            duration: plan.wingDur,
-            easing: AGENCY_EASE,
-            useNativeDriver: true,
-          }),
-        ]),
-
-        // Track B: Overlapping Shirorekha rule draw
-        Animated.sequence([
-          Animated.delay(plan.ruleDelay),
-          Animated.timing(ruleProgress, {
-            toValue: 1,
-            duration: plan.ruleDur,
-            easing: AGENCY_EASE,
-            useNativeDriver: true,
-          }),
-        ]),
-
-        // Track C: Overlapping masked GARUDA title rise
-        Animated.sequence([
-          Animated.delay(plan.titleDelay),
-          Animated.timing(titleProgress, {
-            toValue: 1,
-            duration: plan.titleDur,
-            easing: AGENCY_EASE,
-            useNativeDriver: true,
-          }),
-        ]),
-
-        // Track D: Overlapping masked LEXICAL INSTRUMENT subtitle rise
-        Animated.sequence([
-          Animated.delay(plan.subDelay),
-          Animated.timing(subtitleProgress, {
-            toValue: 1,
-            duration: plan.subDur,
-            easing: AGENCY_EASE,
-            useNativeDriver: true,
-          }),
-        ]),
-
-        // Track E: Live optical micro-breath so frame never stalls flat
-        Animated.sequence([
-          Animated.delay(plan.breathStart),
-          Animated.timing(breathProgress, {
-            toValue: 1,
-            duration: plan.breathDur,
-            easing: motionCurves.easeInOut,
-            useNativeDriver: true,
-          }),
-        ]),
-
-        // Track F: Depth curtain exit handoff
-        Animated.sequence([
-          Animated.delay(plan.exitDelay),
+          // Beat 3 (3500ms – 4000ms): Transition smoothly to Login / Home
           Animated.parallel([
             Animated.timing(veilOpacity, {
               toValue: 0,
-              duration: plan.exitDur,
+              duration: 500,
               easing: motionCurves.easeOut,
               useNativeDriver: true,
             }),
             Animated.timing(veilTranslateY, {
               toValue: -24,
-              duration: plan.exitDur,
-              easing: AGENCY_EASE,
+              duration: 500,
+              easing: SETTLE_EASE,
               useNativeDriver: true,
             }),
             Animated.timing(veilScale, {
               toValue: 1.03,
-              duration: plan.exitDur,
-              easing: AGENCY_EASE,
+              duration: 500,
+              easing: SETTLE_EASE,
               useNativeDriver: true,
             }),
           ]),
-        ]),
-      ]);
+        ]);
 
-      animRef.current = composite;
-      composite.start(({ finished }) => {
-        if (!mountedRef.current) return;
-        if (finished) {
-          setVisible(false);
-          onComplete?.();
-        }
-      });
-    };
-
-    runAnimation();
+    animRef.current = sequence;
+    sequence.start(({ finished }) => {
+      if (!mountedRef.current) return;
+      if (finished) {
+        setVisible(false);
+        onComplete?.();
+      }
+    });
 
     return () => {
       mountedRef.current = false;
@@ -269,12 +266,9 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   }, [
     visible,
     reducedMotion,
-    emblemOpacity,
     wingProgress,
     ruleProgress,
-    titleProgress,
-    subtitleProgress,
-    breathProgress,
+    wordmarkProgress,
     veilOpacity,
     veilTranslateY,
     veilScale,
@@ -285,25 +279,17 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
     return null;
   }
 
-  const baseScale = wingProgress.interpolate({
+  const emblemScale = wingProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.76, 1],
-  });
-  const breathScale = breathProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 1.02],
+    outputRange: [0.64, 1],
   });
   const emblemTranslateY = wingProgress.interpolate({
     inputRange: [0, 1],
     outputRange: [18, 0],
   });
-  const titleTranslateY = titleProgress.interpolate({
+  const wordmarkTranslateY = wordmarkProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [24, 0],
-  });
-  const subtitleTranslateY = subtitleProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [16, 0],
+    outputRange: [20, 0],
   });
 
   return (
@@ -321,18 +307,12 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
         },
       ]}
     >
-      <Animated.View
-        style={[
-          styles.lockup,
-          { transform: [{ scale: breathScale }] },
-        ]}
-      >
-        <Animated.View style={{ opacity: emblemOpacity }}>
-          <GarudaWingEmblem
-            scale={baseScale}
-            translateY={emblemTranslateY}
-          />
-        </Animated.View>
+      <View style={styles.lockup}>
+        <GarudaWingEmblem
+          scale={emblemScale}
+          translateY={emblemTranslateY}
+          wingOpenProgress={wingProgress}
+        />
 
         <View style={styles.wordmarkBlock}>
           <Animated.View
@@ -358,8 +338,8 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
                 styles.wordmarkTitle,
                 {
                   color: colors.onPrimary,
-                  opacity: titleProgress,
-                  transform: [{ translateY: titleTranslateY }],
+                  opacity: wordmarkProgress,
+                  transform: [{ translateY: wordmarkTranslateY }],
                 },
               ]}
             >
@@ -373,8 +353,8 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
                 styles.wordmarkSubtitle,
                 {
                   color: colors.limeHighlight,
-                  opacity: subtitleProgress,
-                  transform: [{ translateY: subtitleTranslateY }],
+                  opacity: wordmarkProgress,
+                  transform: [{ translateY: wordmarkTranslateY }],
                 },
               ]}
             >
@@ -382,7 +362,7 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
             </Animated.Text>
           </View>
         </View>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }
@@ -404,8 +384,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emblemWrapFull: {
-    width: 220,
-    height: 140,
+    width: 224,
+    height: 144,
     marginBottom: 14,
   },
   emblemWrapCompact: {
@@ -414,12 +394,73 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emblemImageFull: {
-    width: 220,
-    height: 140,
+    width: 224,
+    height: 144,
   },
   emblemImageCompact: {
     width: 120,
     height: 76,
+  },
+  emblemOverlayImage: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  articulatedRig: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wingHalf: {
+    width: 90,
+    height: 56,
+    justifyContent: 'center',
+    gap: 5,
+  },
+  wingLeft: {
+    alignItems: 'flex-end',
+    paddingRight: 4,
+  },
+  wingRight: {
+    alignItems: 'flex-start',
+    paddingLeft: 4,
+  },
+  crestCore: {
+    width: 16,
+    height: 36,
+    backgroundColor: GARUDA_CRIMSON,
+    borderRadius: 6,
+  },
+  featherTop: {
+    width: 82,
+    height: 12,
+    backgroundColor: GARUDA_CRIMSON,
+    borderTopLeftRadius: 12,
+    borderBottomRightRadius: 4,
+    transform: [{ skewY: '-10deg' }],
+  },
+  featherMid: {
+    width: 64,
+    height: 9,
+    backgroundColor: GARUDA_CRIMSON,
+    borderTopLeftRadius: 9,
+    borderBottomRightRadius: 3,
+    opacity: 0.92,
+    transform: [{ skewY: '-6deg' }],
+  },
+  featherLow: {
+    width: 44,
+    height: 7,
+    backgroundColor: GARUDA_CRIMSON,
+    borderTopLeftRadius: 7,
+    borderBottomRightRadius: 2,
+    opacity: 0.82,
+  },
+  featherMirror: {
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 12,
+    borderBottomRightRadius: 4,
+    borderBottomLeftRadius: 4,
+    transform: [{ skewY: '10deg' }],
   },
   shirorekhaRow: {
     flexDirection: 'row',
