@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garuda Dictionary — Phase 1.0 Design Directions & Search Home Concept</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-studio: #0D0F14;
+      --bg-panel: #151821;
+      --border-studio: #242936;
+      --text-studio: #E5E7EB;
+      --muted-studio: #9CA3AF;
+
+      /* Garuda Light */
+      --l-canvas: #FAF7F2;
+      --l-surface: #FFFFFF;
+      --l-deep: #F0EDE6;
+      --l-line: #E5E2D9;
+      --l-ink: #111827;
+      --l-muted: #6B7280;
+      --l-cobalt: #2B4AE8;
+      --l-violet: #7B3FE4;
+      --l-emerald: #059669;
+      --l-amber: #D97706;
+      --l-lime: #C8F36B;
+      --l-on-lime: #141F05;
+      --l-lavender: #EEECFA;
+
+      /* Garuda Dark */
+      --d-canvas: #121316;
+      --d-surface: #1C1D22;
+      --d-deep: #181A20;
+      --d-line: #2B2C33;
+      --d-ink: #F3F4F6;
+      --d-muted: #9CA3AF;
+      --d-cobalt: #5B7BFA;
+      --d-violet: #A78BFA;
+      --d-emerald: #10B981;
+      --d-amber: #F59E0B;
+      --d-lime: #C8F36B;
+      --d-on-lime: #141F05;
+      --d-lavender: #241E38;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-studio);
+      color: var(--text-studio);
+      line-height: 1.5;
+      padding: 32px 24px 64px;
+    }
+
+    .dev { font-family: 'Noto Sans Devanagari', sans-serif; line-height: 1.35; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .topbar {
+      max-width: 1440px;
+      margin: 0 auto 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-studio);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .topbar h1 {
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+    }
+    .seal {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: var(--l-cobalt); color: #fff;
+      display: grid; place-items: center;
+      font-size: 18px; font-weight: 700;
+      box-shadow: 2px 2px 0 var(--l-lime);
+    }
+    .subtitle { font-size: 13px; color: var(--muted-studio); margin-top: 4px; }
+
+    .controls {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    }
+    .pill-group {
+      display: flex; background: var(--bg-panel); padding: 4px;
+      border-radius: 10px; border: 1px solid var(--border-studio); gap: 4px;
+    }
+    .ctrl-btn {
+      border: 0; background: transparent; color: var(--muted-studio);
+      padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    .ctrl-btn.active { background: var(--l-cobalt); color: #fff; }
+
+    .section {
+      max-width: 1440px;
+      margin: 0 auto 56px;
+    }
+    .section-head {
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .section-kicker {
+      font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+      color: #5B7BFA; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .section-title { font-size: 20px; font-weight: 700; color: #fff; }
+    .section-note { font-size: 13px; color: var(--muted-studio); max-width: 720px; }
+
+    /* Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 28px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 24px;
+    }
+
+    /* Phone Shell: Scaled 393 x 873 Android Viewport */
+    .phone-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .phone-label {
+      width: 100%; max-width: 372px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 600; color: #D1D5DB;
+    }
+    .badge-rec {
+      background: var(--l-lime); color: var(--l-on-lime);
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .badge-alt {
+      background: #1F2430; color: #9CA3AF;
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600;
+    }
+
+    .phone {
+      width: 372px;
+      height: 780px; /* proportional 393x873 scaled slightly to fit multi-up */
+      border-radius: 34px;
+      background: #20242D;
+      padding: 9px;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.55), 0 0 0 1px #313744;
+      display: flex;
+    }
+    .screen {
+      flex: 1;
+      border-radius: 26px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Theme Variables per Screen */
+    .screen.theme-light {
+      --canvas: var(--l-canvas);
+      --surface: var(--l-surface);
+      --deep: var(--l-deep);
+      --line: var(--l-line);
+      --ink: var(--l-ink);
+      --muted: var(--l-muted);
+      --cobalt: var(--l-cobalt);
+      --violet: var(--l-violet);
+      --emerald: var(--l-emerald);
+      --amber: var(--l-amber);
+      --lime: var(--l-lime);
+      --on-lime: var(--l-on-lime);
+      --lavender: var(--l-lavender);
+      background: var(--canvas);
+      color: var(--ink);
+    }
+    .screen.theme-dark {
+      --canvas: var(--d-canvas);
+      --surface: var(--d-surface);
+      --deep: var(--d-deep);
+      --line: var(--d-line);
+      --ink: var(--d-ink);
+      --muted: var(--d-muted);
+      --cobalt: var(--d-cobalt);
+      --violet: var(--d-violet);
+      --emerald: var(--d-emerald);
+      --amber: var(--d-amber);
+      --lime: var(--d-lime);
+      --on-lime: var(--d-on-lime);
+      --lavender: var(--d-lavender);
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    /* Android System Bar & Gesture Bar */
+    .sys-status {
+      height: 28px; padding: 0 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 600; color: var(--ink);
+      flex-shrink: 0;
+    }
+    .sys-nav-gesture {
+      height: 18px; display: grid; place-items: center;
+      background: var(--surface); flex-shrink: 0;
+    }
+    .sys-pill {
+      width: 96px; height: 4px; border-radius: 99px;
+      background: var(--muted); opacity: 0.4;
+    }
+
+    /* Header */
+    .hdr {
+      padding: 8px 16px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .hdr-brand {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .hdr-glyph {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--cobalt); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 15px;
+      border-bottom: 3px solid var(--lime);
+    }
+    .hdr-title { font-size: 14px; font-weight: 700; letter-spacing: 0.8px; color: var(--ink); line-height: 1.1; }
+    .hdr-sub { font-size: 9px; font-weight: 600; letter-spacing: 1.3px; color: var(--cobalt); }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: grid; place-items: center; color: var(--muted);
+      background: transparent;
+    }
+
+    /* Pinned Search Console (Fixed Top!) */
+    .pinned-search-zone {
+      padding: 10px 16px 8px;
+      background: var(--canvas);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .search-box {
+      height: 48px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--line);
+      display: flex; align-items: center; padding: 0 12px; gap: 10px;
+    }
+    .search-box.focused {
+      border: 1.5px solid var(--cobalt);
+    }
+    .search-input-text { flex: 1; font-size: 15px; color: var(--ink); }
+    .search-placeholder { color: var(--muted); font-size: 14px; }
+    .cursor { display: inline-block; width: 2px; height: 18px; background: var(--cobalt); vertical-align: middle; margin-left: 1px; }
+    .clear-circle {
+      width: 24px; height: 24px; border-radius: 99px;
+      background: var(--deep); color: var(--muted);
+      display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    }
+
+    /* Script Strip */
+    .script-strip {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 8px;
+    }
+    .script-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 8px; border-radius: 99px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.7px;
+      color: #fff;
+    }
+    .script-tag.roman { background: var(--violet); }
+    .script-tag.devanagari { background: var(--cobalt); }
+    .script-hint { font-size: 11px; color: var(--muted); }
+
+    /* Scroll Body */
+    .scroll-body {
+      flex: 1; overflow-y: auto; padding: 14px 16px 20px;
+    }
+
+    /* Direction B: Ink & Specimen Folio Styles */
+    .chips-row {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px;
+    }
+    .q-chip {
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--deep); border: 1px solid var(--line);
+      font-size: 12px; color: var(--ink); white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+
+    .specimen-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .specimen-watermark {
+      position: absolute; right: 12px; top: 6px;
+      font-size: 92px; font-weight: 700; line-height: 1;
+      color: var(--ink); opacity: 0.04; pointer-events: none;
+    }
+    .specimen-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .kicker-row {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--cobalt);
+    }
+    .lime-tick { width: 14px; height: 3px; border-radius: 2px; background: var(--lime); border: 1px solid rgba(0,0,0,0.1); }
+    .specimen-word {
+      font-size: 36px; font-weight: 700; color: var(--ink); line-height: 1.32;
+    }
+    .specimen-meta {
+      display: flex; align-items: center; gap: 8px; margin: 2px 0 10px;
+    }
+    .pos-pill {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+      padding: 2px 7px; border-radius: 4px;
+      background: var(--deep); color: var(--muted); text-transform: uppercase;
+    }
+    .specimen-meaning {
+      font-size: 15px; font-weight: 500; color: var(--ink); margin-bottom: 8px;
+    }
+    .specimen-example {
+      font-size: 13px; color: var(--muted);
+      border-left: 2px solid var(--cobalt); padding-left: 10px;
+    }
+
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 12px 0 6px;
+    }
+    .sec-kicker {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.1px;
+      color: var(--muted); text-transform: uppercase;
+    }
+    .sec-action {
+      font-size: 12px; font-weight: 600; color: var(--cobalt);
+    }
+
+    /* Unboxed Editorial Ledger Rows */
+    .ledger-row {
+      padding: 12px 2px;
+      border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .ledger-head {
+      min-width: 78px; max-width: 112px;
+      font-size: 22px; font-weight: 600; color: var(--ink);
+    }
+    .ledger-main { flex: 1; min-width: 0; }
+    .ledger-top { display: flex; align-items: center; gap: 6px; }
+    .ledger-translit { font-size: 12px; color: var(--muted); }
+    .ledger-meaning {
+      font-size: 14px; font-weight: 500; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .match-badge {
+      display: inline-block; margin-top: 3px;
+      font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 4px;
+    }
+    .match-badge.meaning { background: var(--lavender); color: var(--violet); }
+    .match-badge.exact { background: rgba(43,74,232,0.1); color: var(--cobalt); }
+    .match-badge.typo { background: rgba(217,119,6,0.14); color: var(--amber); }
+
+    /* Bottom Tab Bar (Uniform Monochrome Vector Icons) */
+    .tab-bar {
+      height: 54px; background: var(--surface); border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      flex-shrink: 0;
+    }
+    .tab-slot {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font-size: 10px; font-weight: 600; color: var(--muted);
+    }
+    .tab-slot.active { color: var(--cobalt); }
+
+    /* Simulated Android Soft Keyboard */
+    .android-kbd {
+      background: #1B1E24;
+      padding: 8px 6px 12px;
+      border-top: 1px solid #2D323E;
+      flex-shrink: 0;
+    }
+    .kbd-row {
+      display: flex; justify-content: center; gap: 4px; margin-bottom: 6px;
+    }
+    .kbd-key {
+      flex: 1; height: 34px; border-radius: 5px;
+      background: #2C313C; color: #F3F4F6;
+      display: grid; place-items: center; font-size: 13px; font-weight: 500;
+    }
+    .kbd-key.wide { flex: 1.5; background: #232730; font-size: 11px; }
+    .kbd-key.space { flex: 4.5; font-size: 11px; color: #9CA3AF; }
+    .kbd-key.go { flex: 1.6; background: #2B4AE8; color: #fff; font-weight: 700; font-size: 12px; }
+
+    /* Direction A Broadsheet overrides */
+    .dir-a .specimen-broadsheet {
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 14px 0;
+      margin-bottom: 14px;
+    }
+    /* Direction C Study Deck overrides */
+    .dir-c .hero-lime-banner {
+      background: var(--lime); color: var(--on-lime);
+      border-radius: 18px; padding: 16px; margin-bottom: 12px;
+    }
+    .dir-c .tile-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;
+    }
+    .dir-c .pos-tile {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px;
+    }
+
+    /* Empty State Vector Diagram */
+    .empty-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 36px 12px 16px;
+    }
+    .empty-title { font-size: 17px; font-weight: 700; color: var(--ink); margin: 14px 0 6px; }
+    .empty-desc { font-size: 13px; color: var(--muted); max-width: 270px; margin-bottom: 18px; }
+    .btn-clear {
+      width: 100%; max-width: 240px; height: 44px; border-radius: 10px;
+      background: var(--deep); border: 1px solid var(--line);
+      color: var(--ink); font-size: 14px; font-weight: 600;
+      display: grid; place-items: center; margin-bottom: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <h1>
+        <span class="seal dev">ग</span>
+        Garuda Dictionary — Phase 0 Visual Exploration
+      </h1>
+      <div class="subtitle">
+        Real 393×873 Android viewport proportion · Verified corpus data (धर्म, कर्म, शिक्षा, भाषा, प्रकाश) · SDK 52 compliant system fonts
+      </div>
+    </div>
+    <div class="controls">
+      <div class="pill-group">
+        <button class="ctrl-btn active" onclick="setTheme('theme-light', this)">Light Paper (#FAF7F2)</button>
+        <button class="ctrl-btn" onclick="setTheme('theme-dark', this)">Dark Folio (#121316)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: 3 VISUAL DIRECTIONS COMPARISON -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Part 1 · Three Divergent Visual Directions</div>
+        <div class="section-title">Search Home Exploration (Idle Discovery State)</div>
+      </div>
+      <div class="section-note">
+        Comparing Print Broadsheet (A), Ink &amp; Specimen Folio (B — Recommended), and Tactile Study Deck (C) using real Garuda dictionary records.
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <!-- DIRECTION A -->
+      <div class="phone-wrap">
+        <div class="phone-label">
+          <span>Direction A · Print Broadsheet</span>
+          <span class="badge-alt">Editorial Pure</span>
+        </div>
+        <div class="phone">
+          <div class="screen theme-light dir-a">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr" style="border-bottom-color: var(--ink);">
+              <div class="hdr-brand">
+                <div class="hdr-glyph" style="border-radius:4px; border-bottom:0;">ग</div>
+                <div>
+                  <div class="hdr-title">GARUDA</div>
+                  <div class="hdr-sub">SHABDAKOSHA · 70</div>
+                </div>
+              </div>
+              <div class="icon-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg>
+              </div>
+            </div>
+            <div class="pinned-search-zone">
+              <div class="search-box" style="border-radius:4px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-placeholder">Lookup Devanagari, Roman, English</span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="specimen-broadsheet">
+                <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--cobalt);">
+                  <span class="mono">ENTRY #011 · WORD OF DAY</span>
+                  <span>SAVE ☆</span>
+                </div>
+                <div class="dev" style="font-size:36px;font-weight:700;margin:4px 0;">धर्म</div>
+                <div class="mono" style="font-size:12px;color:var(--muted);margin-bottom:6px;">[dharma] — NOUN (M.)</div>
+                <div style="font-size:14px;"><strong>1.</strong> duty &nbsp; <strong>2.</strong> religion &nbsp; <strong>3.</strong> moral way of life</div>
+              </div>
+              <div class="sec-head"><span class="sec-kicker">Index Prompts</span></div>
+              <div style="display:flex;gap:12px;font-size:13px;padding-bottom:12px;border-bottom:1px solid var(--line);" class="mono">
+                <span style="color:var(--cobalt);text-decoration:underline;">dharma</span>
+                <span style="color:var(--cobalt);text-decoration:underline;">शिक्षा</span>
+                <span style="color:var(--cobalt);text-decoration:underline;">duty</span>
+                <span style="color:var(--cobalt);text-decoration:underline;">bhasha</span>
+              </div>
+              <div class="sec-head"><span class="sec-kicker">Corpus Excerpt</span><span class="sec-action">All 70 →</span></div>
+              <div class="ledger-row"><div class="ledger-head dev">शिक्षा</div><div class="ledger-main"><div class="mono ledger-translit">śikṣā · noun f.</div><div class="ledger-meaning">education, learning</div></div></div>
+              <div class="ledger-row"><div class="ledger-head dev">भाषा</div><div class="ledger-main"><div class="mono ledger-translit">bhāṣā · noun f.</div><div class="ledger-meaning">language, speech</div></div></div>
+              <div class="ledger-row"><div class="ledger-head dev">प्रकाश</div><div class="ledger-main"><div class="mono ledger-translit">prakāśa · noun m.</div><div class="ledger-meaning">light, brightness</div></div></div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-slot active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Lexicon</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Saved</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></div>
+            </div>
+            <div class="sys-nav-gesture"><div class="sys-pill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIRECTION B (RECOMMENDED) -->
+      <div class="phone-wrap">
+        <div class="phone-label">
+          <span>Direction B · Ink &amp; Specimen Folio</span>
+          <span class="badge-rec">RECOMMENDED</span>
+        </div>
+        <div class="phone">
+          <div class="screen theme-light">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr">
+              <div class="hdr-brand">
+                <div class="hdr-glyph dev">ग</div>
+                <div>
+                  <div class="hdr-title">GARUDA</div>
+                  <div class="hdr-sub">LEXICON · OFFLINE</div>
+                </div>
+              </div>
+              <div class="icon-btn" aria-label="Settings">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg>
+              </div>
+            </div>
+            <div class="pinned-search-zone">
+              <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-placeholder">Search dharma, धर्म or duty...</span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="chips-row">
+                <span class="q-chip">dharma</span>
+                <span class="q-chip dev">धर्म</span>
+                <span class="q-chip">duty</span>
+                <span class="q-chip dev">शिक्षा</span>
+                <span class="q-chip">bhasha</span>
+              </div>
+              <div class="specimen-card">
+                <div class="specimen-watermark dev">ध</div>
+                <div class="specimen-top">
+                  <div class="kicker-row"><span class="lime-tick"></span><span>WORD SPECIMEN · TODAY</span></div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                </div>
+                <div class="specimen-word dev">धर्म</div>
+                <div class="specimen-meta">
+                  <span class="mono" style="font-size:13px;color:var(--muted);">dharma</span>
+                  <span class="pos-pill">noun (m.)</span>
+                </div>
+                <div class="specimen-meaning">duty, religion, moral way of life</div>
+                <div class="specimen-example dev">“धर्म का अर्थ केवल पूजा नहीं, बल्कि कर्तव्य भी है।”</div>
+              </div>
+              <div class="sec-head"><span class="sec-kicker">Explore Corpus</span><span class="sec-action">Browse 70 →</span></div>
+              <div class="ledger-row"><div class="ledger-head dev">भाषा</div><div class="ledger-main"><div class="ledger-top"><span class="mono ledger-translit">bhāṣā</span><span class="pos-pill">noun f.</span></div><div class="ledger-meaning">language, speech</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></div>
+              <div class="ledger-row"><div class="ledger-head dev">प्रकाश</div><div class="ledger-main"><div class="ledger-top"><span class="mono ledger-translit">prakāśa</span><span class="pos-pill">noun m.</span></div><div class="ledger-meaning">light, brightness</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" fill="var(--cobalt)"/></svg></div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-slot active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Lexicon</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Saved</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></div>
+            </div>
+            <div class="sys-nav-gesture"><div class="sys-pill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIRECTION C -->
+      <div class="phone-wrap">
+        <div class="phone-label">
+          <span>Direction C · Tactile Study Deck</span>
+          <span class="badge-alt">Flashcard Heavy</span>
+        </div>
+        <div class="phone">
+          <div class="screen theme-light dir-c">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr">
+              <div class="hdr-brand">
+                <div class="hdr-glyph dev">ग</div>
+                <div class="hdr-title">Garuda</div>
+              </div>
+              <div style="font-size:11px;font-weight:600;background:var(--deep);padding:4px 9px;border-radius:99px;">70 words</div>
+            </div>
+            <div class="pinned-search-zone" style="border-bottom:0;">
+              <div class="search-box" style="border-radius:99px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-placeholder">Find a Hindi word...</span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="hero-lime-banner">
+                <div style="font-size:10px;font-weight:700;letter-spacing:1px;">TODAY'S FOCUS</div>
+                <div class="dev" style="font-size:34px;font-weight:700;">धर्म</div>
+                <div style="font-size:14px;font-weight:600;">dharma · duty, religion</div>
+              </div>
+              <div class="tile-grid">
+                <div class="pos-tile" style="background:var(--lavender);border-color:transparent;"><div style="font-size:11px;font-weight:700;color:var(--violet);">NOUNS</div><div style="font-size:20px;font-weight:700;">45</div></div>
+                <div class="pos-tile"><div style="font-size:11px;font-weight:700;color:var(--cobalt);">VERBS</div><div style="font-size:20px;font-weight:700;">15</div></div>
+              </div>
+              <div class="specimen-card" style="padding:12px;margin-bottom:8px;">
+                <div style="font-weight:600;font-size:15px;" class="dev">शिक्षा · śikṣā</div>
+                <div style="font-size:12px;color:var(--muted);">education, learning</div>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-slot active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Lexicon</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Saved</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></div>
+            </div>
+            <div class="sys-nav-gesture"><div class="sys-pill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: RECOMMENDED DIRECTION B ACROSS ALL 4 SEARCH HOME STATES -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">Part 2 · Direction B (Recommended) — Complete Search Home Concept</div>
+        <div class="section-title">All 4 Search Lifecycle States (Android 393×873 Viewport)</div>
+      </div>
+      <div class="section-note">
+        Demonstrates pinned SearchBar geometry, elevated keyboard-open prompts, deterministic tri-script match explanations, and non-emoji empty-state recovery. Use the Light/Dark toggle in the top header to inspect both themes.
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <!-- STATE 1: IDLE DISCOVERY -->
+      <div class="phone-wrap">
+        <div class="phone-label"><span>1. Idle Discovery</span><span class="badge-alt">Default Launch</span></div>
+        <div class="phone">
+          <div class="screen theme-light">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr">
+              <div class="hdr-brand">
+                <div class="hdr-glyph dev">ग</div>
+                <div><div class="hdr-title">GARUDA</div><div class="hdr-sub">LEXICON · OFFLINE</div></div>
+              </div>
+              <div class="icon-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg></div>
+            </div>
+            <div class="pinned-search-zone">
+              <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-placeholder">Search dharma, धर्म or duty...</span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="chips-row">
+                <span class="q-chip">dharma</span><span class="q-chip dev">धर्म</span><span class="q-chip">duty</span><span class="q-chip dev">शिक्षा</span>
+              </div>
+              <div class="specimen-card">
+                <div class="specimen-watermark dev">ध</div>
+                <div class="specimen-top">
+                  <div class="kicker-row"><span class="lime-tick"></span><span>WORD SPECIMEN · TODAY</span></div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                </div>
+                <div class="specimen-word dev">धर्म</div>
+                <div class="specimen-meta"><span class="mono" style="font-size:13px;color:var(--muted);">dharma</span><span class="pos-pill">noun (m.)</span></div>
+                <div class="specimen-meaning">duty, religion, moral way of life</div>
+                <div class="specimen-example dev">“धर्म का अर्थ केवल पूजा नहीं, बल्कि कर्तव्य भी है।”</div>
+              </div>
+              <div class="sec-head"><span class="sec-kicker">Recent Lookups</span><span class="sec-action">Clear</span></div>
+              <div class="chips-row">
+                <span class="q-chip dev">भाषा</span><span class="q-chip">knowledge</span><span class="q-chip">karm</span>
+              </div>
+              <div class="sec-head"><span class="sec-kicker">Explore Lexicon</span><span class="sec-action">All 70 →</span></div>
+              <div class="ledger-row"><div class="ledger-head dev">शिक्षा</div><div class="ledger-main"><div class="ledger-top"><span class="mono ledger-translit">śikṣā</span><span class="pos-pill">noun f.</span></div><div class="ledger-meaning">education, learning</div></div></div>
+              <div class="ledger-row"><div class="ledger-head dev">ज्ञान</div><div class="ledger-main"><div class="ledger-top"><span class="mono ledger-translit">jñāna</span><span class="pos-pill">noun m.</span></div><div class="ledger-meaning">knowledge, wisdom</div></div></div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-slot active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Lexicon</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Saved</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></div>
+            </div>
+            <div class="sys-nav-gesture"><div class="sys-pill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE 2: FOCUSED + KEYBOARD VISIBLE -->
+      <div class="phone-wrap">
+        <div class="phone-label"><span>2. Focused + Keyboard</span><span class="badge-alt">Zero Overlap</span></div>
+        <div class="phone">
+          <div class="screen theme-light">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr">
+              <div class="hdr-brand">
+                <div class="hdr-glyph dev">ग</div>
+                <div><div class="hdr-title">GARUDA</div><div class="hdr-sub">LEXICON · OFFLINE</div></div>
+              </div>
+              <div class="icon-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg></div>
+            </div>
+            <div class="pinned-search-zone">
+              <div class="search-box focused">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-input-text"><span class="cursor"></span><span class="search-placeholder">Type Devanagari, Roman, English...</span></span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="sec-head" style="margin-top:2px;"><span class="sec-kicker">Recent Lookups</span><span class="sec-action">Clear</span></div>
+              <div class="ledger-row" style="padding:10px 2px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span class="dev" style="flex:1;font-size:15px;font-weight:500;">भाषा</span>
+                <span style="font-size:12px;color:var(--muted);">bhāṣā</span>
+              </div>
+              <div class="ledger-row" style="padding:10px 2px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span style="flex:1;font-size:15px;font-weight:500;">knowledge</span>
+                <span style="font-size:12px;color:var(--muted);" class="dev">ज्ञान</span>
+              </div>
+              <div class="sec-head"><span class="sec-kicker">Try Multi-Script Queries</span></div>
+              <div class="chips-row" style="flex-wrap:wrap;">
+                <span class="q-chip">dharma</span>
+                <span class="q-chip dev">शिक्षा</span>
+                <span class="q-chip">bhasha</span>
+                <span class="q-chip">light</span>
+                <span class="q-chip dev">शांति</span>
+              </div>
+            </div>
+            <div class="android-kbd">
+              <div class="kbd-row"><div class="kbd-key">q</div><div class="kbd-key">w</div><div class="kbd-key">e</div><div class="kbd-key">r</div><div class="kbd-key">t</div><div class="kbd-key">y</div><div class="kbd-key">u</div><div class="kbd-key">i</div><div class="kbd-key">o</div><div class="kbd-key">p</div></div>
+              <div class="kbd-row"><div class="kbd-key">a</div><div class="kbd-key">s</div><div class="kbd-key">d</div><div class="kbd-key">f</div><div class="kbd-key">g</div><div class="kbd-key">h</div><div class="kbd-key">j</div><div class="kbd-key">k</div><div class="kbd-key">l</div></div>
+              <div class="kbd-row"><div class="kbd-key wide">⇧</div><div class="kbd-key">z</div><div class="kbd-key">x</div><div class="kbd-key">c</div><div class="kbd-key">v</div><div class="kbd-key">b</div><div class="kbd-key">n</div><div class="kbd-key">m</div><div class="kbd-key wide">⌫</div></div>
+              <div class="kbd-row" style="margin-bottom:0;"><div class="kbd-key wide">?123</div><div class="kbd-key wide">🌐</div><div class="kbd-key space">English · हिन्दी</div><div class="kbd-key go">Search</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE 3: ACTIVE SEARCH (MEANING + TYPO RECOVERY) -->
+      <div class="phone-wrap">
+        <div class="phone-label"><span>3. Active Search Results</span><span class="badge-alt">Pinned Query</span></div>
+        <div class="phone">
+          <div class="screen theme-light">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr">
+              <div class="hdr-brand">
+                <div class="hdr-glyph dev">ग</div>
+                <div><div class="hdr-title">GARUDA</div><div class="hdr-sub">LEXICON · OFFLINE</div></div>
+              </div>
+              <div class="icon-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg></div>
+            </div>
+            <div class="pinned-search-zone">
+              <div class="search-box focused">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-input-text">duty</span>
+                <span class="clear-circle">×</span>
+              </div>
+              <div class="script-strip">
+                <span class="script-tag roman">ROMAN / ENGLISH</span>
+                <span class="script-hint">2 matches · sorted by relevance</span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="ledger-row">
+                <div class="ledger-head dev">कर्म</div>
+                <div class="ledger-main">
+                  <div class="ledger-top"><span class="mono ledger-translit">karma</span><span class="pos-pill">noun m.</span></div>
+                  <div class="ledger-meaning">action, deed, duty</div>
+                  <span class="match-badge meaning">Exact English meaning (“duty”)</span>
+                </div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" fill="var(--cobalt)"/></svg>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-head dev">धर्म</div>
+                <div class="ledger-main">
+                  <div class="ledger-top"><span class="mono ledger-translit">dharma</span><span class="pos-pill">noun m.</span></div>
+                  <div class="ledger-meaning">duty, religion, moral way of life</div>
+                  <span class="match-badge meaning">Exact English meaning (“duty”)</span>
+                </div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              </div>
+
+              <div class="sec-head" style="margin-top:22px;"><span class="sec-kicker">Variant Preview: Typo Query “dhrama”</span></div>
+              <div class="ledger-row" style="border-top:1px solid var(--line);">
+                <div class="ledger-head dev">धर्म</div>
+                <div class="ledger-main">
+                  <div class="ledger-top"><span class="mono ledger-translit">dharma</span><span class="pos-pill">noun m.</span></div>
+                  <div class="ledger-meaning">duty, religion, moral way of life</div>
+                  <span class="match-badge typo">Typo recovery · Matched “dharma”</span>
+                </div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-slot active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Lexicon</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Saved</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></div>
+            </div>
+            <div class="sys-nav-gesture"><div class="sys-pill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE 4: NO RESULTS -->
+      <div class="phone-wrap">
+        <div class="phone-label"><span>4. Zero Results</span><span class="badge-alt">Polite Recovery</span></div>
+        <div class="phone">
+          <div class="screen theme-light">
+            <div class="sys-status"><span>9:41</span><span>5G · 94%</span></div>
+            <div class="hdr">
+              <div class="hdr-brand">
+                <div class="hdr-glyph dev">ग</div>
+                <div><div class="hdr-title">GARUDA</div><div class="hdr-sub">LEXICON · OFFLINE</div></div>
+              </div>
+              <div class="icon-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg></div>
+            </div>
+            <div class="pinned-search-zone">
+              <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cobalt)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="search-input-text">zindagi99</span>
+                <span class="clear-circle">×</span>
+              </div>
+              <div class="script-strip">
+                <span class="script-tag roman">ROMAN</span>
+                <span class="script-hint">0 matches</span>
+              </div>
+            </div>
+            <div class="scroll-body">
+              <div class="empty-wrap">
+                <!-- Minimalist lexical caliper / specimen SVG (No emoji, no raw null symbol) -->
+                <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+                  <rect x="10" y="14" width="52" height="44" rx="10" stroke="var(--line)" stroke-width="2" fill="var(--surface)" />
+                  <line x1="20" y1="26" x2="52" y2="26" stroke="var(--cobalt)" stroke-width="2.5" stroke-linecap="round" />
+                  <text x="36" y="46" text-anchor="middle" fill="var(--muted)" font-size="20" font-weight="700" font-family="Noto Sans Devanagari, sans-serif">शब्द</text>
+                  <circle cx="56" cy="52" r="10" fill="var(--canvas)" stroke="var(--amber)" stroke-width="2" />
+                  <path d="M53 49 L59 55 M59 49 L53 55" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <div class="empty-title">No entry for “zindagi99”</div>
+                <div class="empty-desc">
+                  Check the spelling, drop trailing numbers, or search in Devanagari or English.
+                </div>
+                <div class="btn-clear">Clear search</div>
+                <div class="sec-kicker" style="margin-bottom:10px;">Verified Concepts to Explore</div>
+                <div class="chips-row" style="justify-content:center;flex-wrap:wrap;">
+                  <span class="q-chip dev">शांति · shanti</span>
+                  <span class="q-chip dev">ज्ञान · jnan</span>
+                  <span class="q-chip dev">प्रेम · prem</span>
+                  <span class="q-chip dev">धर्म · dharma</span>
+                </div>
+              </div>
+            </div>
+            <div class="tab-bar">
+              <div class="tab-slot active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><span>Lexicon</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span>Saved</span></div>
+              <div class="tab-slot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></div>
+            </div>
+            <div class="sys-nav-gesture"><div class="sys-pill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function setTheme(cls, btn) {
+      document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.screen').forEach(s => {
+        s.classList.remove('theme-light', 'theme-dark');
+        s.classList.add(cls);
+      });
+    }
+  </script>
+</body>
+</html>

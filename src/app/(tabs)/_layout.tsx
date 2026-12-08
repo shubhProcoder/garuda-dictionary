@@ -3,11 +3,13 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabIcon } from '../../components/TabIcon';
-import { colors, typography } from '../../theme/tokens';
+import { useTheme } from '../../context/ThemeContext';
+import { typography } from '../../theme/tokens';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(insets.bottom, 0);
+  const { colors } = useTheme();
 
   return (
     <Tabs
@@ -19,59 +21,74 @@ export default function TabLayout() {
           backgroundColor: colors.elevatedSurface,
           borderTopColor: colors.line,
           borderTopWidth: 1,
-          height: 60 + bottomInset,
-          paddingBottom: Math.max(bottomInset, 6),
-          paddingTop: 6,
+          height: 72 + bottomInset,
+          paddingBottom: Math.max(bottomInset, 8),
+          paddingTop: 4,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 4,
+          justifyContent: 'center',
         },
         tabBarLabelStyle: {
           fontSize: 11,
+          lineHeight: 15,
+          marginBottom: 2,
           fontWeight: typography.fontWeight.semibold,
-          marginTop: 2,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Search',
-          tabBarLabel: 'Search',
-          tabBarAccessibilityLabel: 'Search dictionary tab',
+          title: 'Index',
+          tabBarLabel: 'Index',
+          tabBarAccessibilityLabel: 'Search and discover dictionary index tab',
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="search" color={color} focused={focused} />
           ),
         }}
       />
       <Tabs.Screen
+        name="study"
+        options={{
+          title: 'Study',
+          tabBarLabel: 'Study',
+          tabBarAccessibilityLabel: 'Daily study and recall tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="study" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="folio"
+        options={{
+          title: 'Folio',
+          tabBarLabel: 'Folio',
+          tabBarAccessibilityLabel: 'Vocabulary mastery folio and calendar tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="folio" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="lexicon"
         options={{
+          href: null,
           title: 'Lexicon',
-          tabBarLabel: 'Lexicon',
-          tabBarAccessibilityLabel: 'Browse lexicon collection tab',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="lexicon" color={color} focused={focused} />
-          ),
         }}
       />
       <Tabs.Screen
         name="saved"
         options={{
+          href: null,
           title: 'Saved',
-          tabBarLabel: 'Saved',
-          tabBarAccessibilityLabel: 'Saved bookmarked words tab',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="saved" color={color} focused={focused} />
-          ),
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
+          href: null,
           title: 'History',
-          tabBarLabel: 'History',
-          tabBarAccessibilityLabel: 'Search history tab',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon name="history" color={color} focused={focused} />
-          ),
         }}
       />
     </Tabs>

@@ -1,13 +1,17 @@
-import React from 'react';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityProps,
+  Animated,
+  Keyboard,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
-import { borderRadius, colors, spacing, typography } from '../theme/tokens';
+import { useTheme } from '../context/ThemeContext';
+import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
+import { ThemeColors, borderRadius, spacing, typography } from '../theme/tokens';
 
 export interface SearchBarProps extends AccessibilityProps {
   value: string;
@@ -15,84 +19,157 @@ export interface SearchBarProps extends AccessibilityProps {
   onClear: () => void;
   placeholder?: string;
   autoFocus?: boolean;
+  onSubmitEditing?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChangeText,
   onClear,
-  placeholder = 'Try dharma, dharm, peace, or धर्म',
+  placeholder = 'Search dharma, धर्म or duty...',
   autoFocus = false,
+  onSubmitEditing,
+  onFocus,
+  onBlur,
   ...accessibilityProps
 }) => {
+  const { colors } = useTheme();
+  const isReducedMotion = useReducedMotion();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const [isFocused, setIsFocused] = useState(false);
+  const hasText = value.length > 0;
+  const clearAnim = useRef(new Animated.Value(hasText ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (isReducedMotion) {
+      clearAnim.setValue(hasText ? 1 : 0);
+      return;
+    }
+    const anim = Animated.timing(clearAnim, {
+      toValue: hasText ? 1 : 0,
+      duration: motionDurations.fast,
+      easing: motionCurves.easeOut,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [hasText, isReducedMotion, clearAnim]);
+
+  const handleSubmit = () => {
+    Keyboard.dismiss();
+    onSubmitEditing?.();
+  };
+
+  const clearScale = clearAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.92, 1],
+  });
+
   return (
-    <View style={styles.container} {...accessibilityProps}>
-      <Text style={styles.searchIcon} aria-hidden>
-        ⌕
-      </Text>
+    <View
+      style={[
+        styles.container,
+        isFocused && styles.containerFocused,
+      ]}
+      {...accessibilityProps}
+    >
+      <MaterialIcons
+        name="search"
+        size={21}
+        color={isFocused ? colors.primaryCobalt : colors.muted}
+        style={styles.searchIcon}
+      />
       <TextInput
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#a2a39a"
+        placeholderTextColor={colors.muted}
         autoFocus={autoFocus}
         autoCapitalize="none"
         autoCorrect={false}
         accessibilityLabel="Search Hindi words in Devanagari, Roman, or English"
         accessibilityRole="search"
         returnKeyType="search"
+        onFocus={() => {
+          setIsFocused(true);
+          onFocus?.();
+        }}
+        onBlur={() => {
+          setIsFocused(false);
+          onBlur?.();
+        }}
+        onSubmitEditing={handleSubmit}
       />
-      {value.length > 0 && (
-        <Pressable
-          onPress={onClear}
-          style={styles.clearButton}
-          accessibilityLabel="Clear search text"
-          accessibilityRole="button"
-          hitSlop={8}
+      {hasText && (
+        <Animated.View
+          style={{
+            opacity: clearAnim,
+            transform: isReducedMotion ? [] : [{ scale: clearScale }],
+          }}
         >
-          <Text style={styles.clearIcon}>×</Text>
-        </Pressable>
+          <Pressable
+            onPress={onClear}
+            style={({ pressed }) => [
+              styles.clearButton,
+              pressed && styles.clearButtonPressed,
+            ]}
+            accessibilityLabel="Clear search text"
+            accessibilityRole="button"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <MaterialIcons name="close" size={18} color={colors.muted} />
+          </Pressable>
+        </Animated.View>
       )}
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    borderColor: colors.line,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-    shadowColor: '#28281c',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  searchIcon: {
-    fontSize: 22,
-    color: colors.blue,
-    fontWeight: 'bold',
-  },
-  input: {
-    flex: 1,
-    fontSize: typography.fontSize.bodyLarge,
-    color: colors.ink,
-    paddingVertical: spacing.sm,
-  },
-  clearButton: {
-    padding: spacing.xs,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  clearIcon: {
-    fontSize: 22,
-    color: colors.muted,
-    lineHeight: 22,
-  },
-});
+function createStyles(themeColors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      minHeight: 50,
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: themeColors.elevatedSurface,
+      borderColor: themeColors.line,
+      borderWidth: 1,
+      borderRadius: borderRadius.md + 2,
+      paddingHorizontal: spacing.md,
+      gap: spacing.sm,
+    },
+    containerFocused: {
+      borderColor: themeColors.primaryCobalt,
+      borderWidth: 1.5,
+    },
+    searchIcon: {
+      flexShrink: 0,
+    },
+    input: {
+      flex: 1,
+      fontSize: typography.fontSize.bodyLarge,
+      color: themeColors.primaryText,
+      paddingVertical: spacing.sm,
+      minHeight: 44,
+      outlineWidth: 0,
+    } as any,
+    clearButton: {
+      width: 28,
+      height: 28,
+      borderRadius: borderRadius.pill,
+      backgroundColor: themeColors.paperDeep,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    clearButtonPressed: {
+      backgroundColor: themeColors.pressedSurface,
+      transform: [{ scale: 0.94 }],
+    },
+  });
+}

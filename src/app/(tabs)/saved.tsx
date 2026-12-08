@@ -1,25 +1,34 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppHeader } from '../../components/AppHeader';
 import { EmptyState } from '../../components/EmptyState';
 import { EntryCard } from '../../components/EntryCard';
 import { useBookmarks } from '../../hooks/useBookmarks';
 import { useDictionary } from '../../hooks/useDictionary';
-import { colors, spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../context/ThemeContext';
+import { ThemeColors, spacing, typography } from '../../theme/tokens';
 import { DictionaryEntry } from '../../types/dictionary';
 
 export default function SavedScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { entries, isLoading: isDictLoading } = useDictionary();
-  const { bookmarks, isBookmarked, getSavedEntries, isLoading: isBookmarksLoading } = useBookmarks();
+  const {
+    bookmarks,
+    isBookmarked,
+    getSavedEntries,
+    toggleBookmark,
+    isLoading: isBookmarksLoading,
+  } = useBookmarks();
 
   const totalCount = entries.length > 0 ? entries.length : 70;
   const savedEntries = getSavedEntries(entries);
@@ -32,7 +41,7 @@ export default function SavedScreen() {
   };
 
   const handleBrowseLexicon = () => {
-    router.push('/lexicon');
+    router.push('/(tabs)/lexicon');
   };
 
   if (isDictLoading || isBookmarksLoading) {
@@ -45,7 +54,7 @@ export default function SavedScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
       <AppHeader totalCount={totalCount} />
 
       <FlatList
@@ -56,8 +65,10 @@ export default function SavedScreen() {
           <View style={styles.headerContainer}>
             <View style={styles.titleRow}>
               <View>
-                <Text style={styles.kicker}>YOUR COLLECTION</Text>
-                <Text style={styles.title}>Saved Words</Text>
+                <Text style={styles.kicker} accessibilityRole="header">YOUR COLLECTION</Text>
+                <Text style={styles.title} accessibilityRole="header">
+                  Saved Words
+                </Text>
               </View>
               <View style={[styles.countBadge, savedEntries.length > 0 && styles.countBadgeActive]}>
                 <Text style={[styles.countText, savedEntries.length > 0 && styles.countTextActive]}>
@@ -75,11 +86,16 @@ export default function SavedScreen() {
             entry={item}
             isBookmarked={isBookmarked(item.id)}
             onPress={() => handleSelectEntry(item)}
+            onToggleBookmark={() => toggleBookmark(item.id)}
           />
         )}
         ListEmptyComponent={
           <EmptyState
             type="no_saved"
+            title="Your collection starts here."
+            description="Save words while exploring Garuda and they will appear here."
+            actionLabel="Explore the dictionary ↗"
+            onAction={handleBrowseLexicon}
             onClearSearch={handleBrowseLexicon}
           />
         }
@@ -88,69 +104,71 @@ export default function SavedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.canvasPaper,
-  },
-  listContent: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.huge,
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.canvasPaper,
-    padding: spacing.xl,
-  },
-  loadingText: {
-    marginTop: spacing.md,
-    fontSize: typography.fontSize.body,
-    color: colors.muted,
-  },
-  headerContainer: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  kicker: {
-    fontSize: typography.fontSize.badge,
-    color: colors.primaryCobalt,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 1.2,
-  },
-  title: {
-    fontSize: typography.fontSize.heading + 2,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.primaryText,
-    marginTop: 2,
-  },
-  countBadge: {
-    backgroundColor: colors.paperDeep,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs,
-    borderRadius: 999,
-  },
-  countBadgeActive: {
-    backgroundColor: colors.limeHighlight,
-  },
-  countText: {
-    fontSize: typography.fontSize.caption,
-    color: colors.muted,
-    fontWeight: typography.fontWeight.bold,
-  },
-  countTextActive: {
-    color: '#2a3a0e',
-  },
-  description: {
-    fontSize: typography.fontSize.caption,
-    color: colors.muted,
-    marginTop: spacing.xs,
-    lineHeight: 16,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.canvasPaper,
+    },
+    listContent: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.huge,
+    },
+    centerContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.canvasPaper,
+      padding: spacing.xl,
+    },
+    loadingText: {
+      marginTop: spacing.md,
+      fontSize: typography.fontSize.body,
+      color: colors.muted,
+    },
+    headerContainer: {
+      paddingTop: spacing.md,
+      paddingBottom: spacing.sm,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    kicker: {
+      fontSize: typography.fontSize.badge,
+      color: colors.primaryCobalt,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 1.2,
+    },
+    title: {
+      fontSize: typography.fontSize.heading + 2,
+      fontWeight: typography.fontWeight.bold,
+      color: colors.primaryText,
+      marginTop: 2,
+    },
+    countBadge: {
+      backgroundColor: colors.paperDeep,
+      paddingHorizontal: spacing.sm + 2,
+      paddingVertical: spacing.xs,
+      borderRadius: 999,
+    },
+    countBadgeActive: {
+      backgroundColor: colors.limeHighlight,
+    },
+    countText: {
+      fontSize: typography.fontSize.caption,
+      color: colors.muted,
+      fontWeight: typography.fontWeight.bold,
+    },
+    countTextActive: {
+      color: colors.textOnLime,
+    },
+    description: {
+      fontSize: typography.fontSize.caption,
+      color: colors.muted,
+      marginTop: spacing.xs,
+      lineHeight: 18,
+    },
+  });
+}
