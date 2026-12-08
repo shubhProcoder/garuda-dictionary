@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { AccessibilityInfo, Animated, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, View } from 'react-native';
 import {
   EDITORIAL_SESSION_KEY,
   EditorialLoginGate,
@@ -50,7 +50,7 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
       includeHiddenElements: true,
     });
     expect(overlay).toBeTruthy();
-    expect(overlay.props.pointerEvents).toBe('none');
+    expect(overlay.props.pointerEvents).toBe('auto');
     expect(overlay.props.accessibilityElementsHidden).toBe(true);
     expect(getByText('GARUDA', { includeHiddenElements: true })).toBeTruthy();
     expect(
@@ -261,5 +261,98 @@ describe('Launch Motion 1.0 — The Opening Signature & Redesign Lifecycle', () 
     });
 
     expect(await findByText('SIGN IN TO THE LEXICON')).toBeTruthy();
+  });
+
+  it('supports Tap-to-Skip on LaunchSignature, flipping pointerEvents to none and completing quickly', () => {
+    const onComplete = jest.fn();
+    const { getByTestId, getByLabelText, queryByTestId } = render(
+      <ThemeProvider>
+        <LaunchSignature onComplete={onComplete} />
+      </ThemeProvider>
+    );
+
+    const overlay = getByTestId('launch-signature-overlay', {
+      includeHiddenElements: true,
+    });
+    expect(overlay.props.pointerEvents).toBe('auto');
+
+    fireEvent.press(
+      getByLabelText('Skip launch animation', {
+        includeHiddenElements: true,
+      })
+    );
+
+    expect(
+      getByTestId('launch-signature-overlay', {
+        includeHiddenElements: true,
+      }).props.pointerEvents
+    ).toBe('none');
+
+    act(() => {
+      jest.advanceTimersByTime(320);
+    });
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(
+      queryByTestId('launch-signature-overlay', {
+        includeHiddenElements: true,
+      })
+    ).toBeNull();
+  });
+
+  it('uses Night-Safe Dark Mode Cobalt (#1A2E9C) on LaunchSignature when theme is dark', async () => {
+    jest.useRealTimers();
+    await setThemePreference('dark');
+
+    const { getByTestId } = render(
+      <ThemeProvider>
+        <LaunchSignature />
+      </ThemeProvider>
+    );
+
+    await waitFor(() => {
+      const overlay = getByTestId('launch-signature-overlay', {
+        includeHiddenElements: true,
+      });
+      const flatStyle = Array.isArray(overlay.props.style)
+        ? Object.assign({}, ...overlay.props.style)
+        : overlay.props.style;
+      expect(flatStyle.backgroundColor).toBe('#1A2E9C');
+    });
+  });
+
+  it('handles Android hardwareBackPress on EditorialLoginGate by cleanly signing in', () => {
+    let backCallback: (() => boolean | null | undefined) | undefined;
+    const removeMock = jest.fn();
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((eventName, handler) => {
+      if (eventName === 'hardwareBackPress') {
+        backCallback = handler;
+      }
+      return { remove: removeMock };
+    });
+
+    const onAuthenticated = jest.fn();
+    const { queryByTestId } = render(
+      <ThemeProvider>
+        <EditorialLoginGate
+          forceVisible={true}
+          onAuthenticated={onAuthenticated}
+        />
+      </ThemeProvider>
+    );
+
+    expect(backCallback).toBeDefined();
+    let handled: boolean | null | undefined = false;
+    act(() => {
+      handled = backCallback?.();
+    });
+    expect(handled).toBe(true);
+
+    act(() => {
+      jest.advanceTimersByTime(200);
+    });
+
+    expect(onAuthenticated).toHaveBeenCalledTimes(1);
+    expect(queryByTestId('editorial-login-gate')).toBeNull();
   });
 });

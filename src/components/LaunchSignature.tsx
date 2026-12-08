@@ -1,17 +1,31 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { motionCurves, motionDurations, useReducedMotion } from '../theme/motion';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const GARUDA_EMBLEM = require('../../assets/garuda-emblem.png');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const GARUDA_WING_LEFT = require('../../assets/garuda-wing-left.png');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const GARUDA_CREST_CENTER = require('../../assets/garuda-crest-center.png');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const GARUDA_WING_RIGHT = require('../../assets/garuda-wing-right.png');
 
 export const LAST_LAUNCH_DATE_KEY = '@garuda:last_launch_date:v1';
 
-// Slow-to-fast acceleration curve: starts gentle, accelerates swiftly to full wingspan
+// Slow-to-fast acceleration curve: starts tucked & gentle, sweeps swiftly to full wingspan
 const SLOW_TO_FAST_EASE = Easing.bezier(0.65, 0, 0.9, 0.45);
 const SETTLE_EASE = Easing.bezier(0.16, 1, 0.3, 1);
-const GARUDA_CRIMSON = '#D32F2F';
+const NIGHT_COBALT = '#1A2E9C';
 
 let hasPlayedColdLaunch = false;
 
@@ -31,9 +45,8 @@ export function getLocalDateKey(date: Date = new Date()): string {
 }
 
 /**
- * Renders the Garuda Wing Emblem.
- * Supports both static compact crest mode (EditorialLoginGate) and
- * articulated slow-to-fast wing unfurling into the full-res emblem.
+ * Renders the 3-part pixel-aligned Garuda Wing + गरुड Emblem (zero crossfade ghosting)
+ * or compact single-image crest for EditorialLoginGate.
  */
 export function GarudaWingEmblem({
   scale = 1,
@@ -67,23 +80,23 @@ export function GarudaWingEmblem({
 
   const leftWingRotate = wingOpenProgress.interpolate({
     inputRange: [0, 0.85, 1],
-    outputRange: ['-44deg', '-6deg', '0deg'],
+    outputRange: ['-40deg', '-5deg', '0deg'],
   });
   const rightWingRotate = wingOpenProgress.interpolate({
     inputRange: [0, 0.85, 1],
-    outputRange: ['44deg', '6deg', '0deg'],
+    outputRange: ['40deg', '5deg', '0deg'],
   });
   const wingSpreadX = wingOpenProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.42, 1],
+    outputRange: [0.55, 1],
   });
-  const articulatedOpacity = wingOpenProgress.interpolate({
-    inputRange: [0, 0.65, 0.92, 1],
-    outputRange: [0.95, 1, 0.25, 0],
+  const leftTranslateX = wingOpenProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [16, 0],
   });
-  const emblemCrispOpacity = wingOpenProgress.interpolate({
-    inputRange: [0, 0.55, 0.9, 1],
-    outputRange: [0, 0.35, 0.95, 1],
+  const rightTranslateX = wingOpenProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-16, 0],
   });
 
   return (
@@ -94,60 +107,45 @@ export function GarudaWingEmblem({
         { transform: [{ scale }, { translateY }] },
       ]}
     >
-      {/* Articulated crimson wings unfolding slow-to-fast */}
-      <Animated.View
-        style={[
-          styles.articulatedRig,
-          { opacity: articulatedOpacity },
-        ]}
-      >
-        <Animated.View
-          style={[
-            styles.wingHalf,
-            styles.wingLeft,
-            {
-              transform: [
-                { rotate: leftWingRotate },
-                { scaleX: wingSpreadX },
-              ],
-            },
-          ]}
-        >
-          <View style={styles.featherTop} />
-          <View style={styles.featherMid} />
-          <View style={styles.featherLow} />
-        </Animated.View>
-
-        <View style={styles.crestCore} />
-
-        <Animated.View
-          style={[
-            styles.wingHalf,
-            styles.wingRight,
-            {
-              transform: [
-                { rotate: rightWingRotate },
-                { scaleX: wingSpreadX },
-              ],
-            },
-          ]}
-        >
-          <View style={[styles.featherTop, styles.featherMirror]} />
-          <View style={[styles.featherMid, styles.featherMirror]} />
-          <View style={[styles.featherLow, styles.featherMirror]} />
-        </Animated.View>
-      </Animated.View>
-
-      {/* High-resolution Garuda emblem locking in cleanly at wing apex */}
       <Animated.Image
-        source={GARUDA_EMBLEM}
-        accessibilityLabel="Garuda emblem"
+        source={GARUDA_WING_LEFT}
         resizeMode="contain"
+        accessibilityElementsHidden
         style={[
           styles.emblemImageFull,
-          styles.emblemOverlayImage,
-          { opacity: emblemCrispOpacity },
+          styles.sliceLayer,
+          {
+            transform: [
+              { translateX: leftTranslateX },
+              { rotate: leftWingRotate },
+              { scaleX: wingSpreadX },
+            ],
+          },
         ]}
+      />
+
+      <Animated.Image
+        source={GARUDA_WING_RIGHT}
+        resizeMode="contain"
+        accessibilityElementsHidden
+        style={[
+          styles.emblemImageFull,
+          styles.sliceLayer,
+          {
+            transform: [
+              { translateX: rightTranslateX },
+              { rotate: rightWingRotate },
+              { scaleX: wingSpreadX },
+            ],
+          },
+        ]}
+      />
+
+      <Image
+        source={GARUDA_CREST_CENTER}
+        accessibilityLabel="Garuda emblem"
+        resizeMode="contain"
+        style={[styles.emblemImageFull, styles.sliceLayer]}
       />
     </Animated.View>
   );
@@ -159,16 +157,19 @@ export interface LaunchSignatureProps {
 
 /**
  * "The Opening Signature" — Exact 4.0-second cold-launch eagle wing sequence:
- * - 0ms – 2500ms (2.5s): Slow-to-fast wing opening + emblem rise + Shirorekha & wordmark settle
+ * - 0ms – 2500ms (2.5s): Slow-to-fast 3-slice wing opening + Shirorekha & wordmark settle
  * - 2500ms – 3500ms (1.0s): Crisp full-wingspan hold for 1 full second
  * - 3500ms – 4000ms (0.5s): Depth curtain transition to Editorial Login / Search Home
+ * - Supports tap-to-skip, night-safe Dark Cobalt backdrop, and Reduced Motion.
  */
 export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
 
   const [visible, setVisible] = useState(() => !hasPlayedColdLaunch);
+  const [isExiting, setIsExiting] = useState(false);
   const mountedRef = useRef(true);
+  const skippingRef = useRef(false);
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
   const wingProgress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
@@ -177,6 +178,37 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
   const veilOpacity = useRef(new Animated.Value(1)).current;
   const veilTranslateY = useRef(new Animated.Value(0)).current;
   const veilScale = useRef(new Animated.Value(1)).current;
+
+  const handleSkip = useCallback(() => {
+    if (skippingRef.current || !visible) return;
+    skippingRef.current = true;
+    setIsExiting(true);
+    animRef.current?.stop();
+
+    const quickExit = Animated.parallel([
+      Animated.timing(veilOpacity, {
+        toValue: 0,
+        duration: 280,
+        easing: motionCurves.easeOut,
+        useNativeDriver: true,
+      }),
+      Animated.timing(veilTranslateY, {
+        toValue: -20,
+        duration: 280,
+        easing: SETTLE_EASE,
+        useNativeDriver: true,
+      }),
+    ]);
+
+    animRef.current = quickExit;
+    quickExit.start(({ finished }) => {
+      if (!mountedRef.current) return;
+      if (finished) {
+        setVisible(false);
+        onComplete?.();
+      }
+    });
+  }, [visible, veilOpacity, veilTranslateY, onComplete]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -196,7 +228,7 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
           useNativeDriver: true,
         })
       : Animated.sequence([
-          // Beat 1 (0ms – 2500ms): Slow-to-fast wing opening + Shirorekha & lockup
+          // Beat 1 (0ms – 2500ms): Slow-to-fast 3-slice wing opening + Shirorekha & lockup
           Animated.parallel([
             Animated.timing(wingProgress, {
               toValue: 1,
@@ -252,8 +284,9 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
     animRef.current = sequence;
     sequence.start(({ finished }) => {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || skippingRef.current) return;
       if (finished) {
+        setIsExiting(true);
         setVisible(false);
         onComplete?.();
       }
@@ -281,7 +314,7 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
 
   const emblemScale = wingProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.64, 1],
+    outputRange: [0.68, 1],
   });
   const emblemTranslateY = wingProgress.interpolate({
     inputRange: [0, 1],
@@ -292,77 +325,86 @@ export function LaunchSignature({ onComplete }: LaunchSignatureProps) {
     outputRange: [20, 0],
   });
 
+  const backdropColor = isDark ? NIGHT_COBALT : colors.primaryCobalt;
+
   return (
     <Animated.View
       testID="launch-signature-overlay"
-      pointerEvents="none"
+      pointerEvents={isExiting ? 'none' : 'auto'}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[
         styles.overlay,
         {
-          backgroundColor: colors.primaryCobalt,
+          backgroundColor: backdropColor,
           opacity: veilOpacity,
           transform: [{ translateY: veilTranslateY }, { scale: veilScale }],
         },
       ]}
     >
-      <View style={styles.lockup}>
-        <GarudaWingEmblem
-          scale={emblemScale}
-          translateY={emblemTranslateY}
-          wingOpenProgress={wingProgress}
-        />
+      <Pressable
+        onPress={handleSkip}
+        accessibilityRole="button"
+        accessibilityLabel="Skip launch animation"
+        style={styles.skipTouchable}
+      >
+        <View style={styles.lockup}>
+          <GarudaWingEmblem
+            scale={emblemScale}
+            translateY={emblemTranslateY}
+            wingOpenProgress={wingProgress}
+          />
 
-        <View style={styles.wordmarkBlock}>
-          <Animated.View
-            style={[
-              styles.shirorekhaRow,
-              {
-                opacity: ruleProgress,
-                transform: [{ scaleX: ruleProgress }],
-              },
-            ]}
-          >
-            <View
-              style={[styles.hairlineRule, { backgroundColor: colors.onPrimary }]}
-            />
-            <View
-              style={[styles.limeTick, { backgroundColor: colors.limeHighlight }]}
-            />
-          </Animated.View>
-
-          <View style={styles.textMask}>
-            <Animated.Text
+          <View style={styles.wordmarkBlock}>
+            <Animated.View
               style={[
-                styles.wordmarkTitle,
+                styles.shirorekhaRow,
                 {
-                  color: colors.onPrimary,
-                  opacity: wordmarkProgress,
-                  transform: [{ translateY: wordmarkTranslateY }],
+                  opacity: ruleProgress,
+                  transform: [{ scaleX: ruleProgress }],
                 },
               ]}
             >
-              GARUDA
-            </Animated.Text>
-          </View>
+              <View
+                style={[styles.hairlineRule, { backgroundColor: colors.onPrimary }]}
+              />
+              <View
+                style={[styles.limeTick, { backgroundColor: colors.limeHighlight }]}
+              />
+            </Animated.View>
 
-          <View style={styles.textMask}>
-            <Animated.Text
-              style={[
-                styles.wordmarkSubtitle,
-                {
-                  color: colors.limeHighlight,
-                  opacity: wordmarkProgress,
-                  transform: [{ translateY: wordmarkTranslateY }],
-                },
-              ]}
-            >
-              LEXICAL INSTRUMENT
-            </Animated.Text>
+            <View style={styles.textMask}>
+              <Animated.Text
+                style={[
+                  styles.wordmarkTitle,
+                  {
+                    color: colors.onPrimary,
+                    opacity: wordmarkProgress,
+                    transform: [{ translateY: wordmarkTranslateY }],
+                  },
+                ]}
+              >
+                GARUDA
+              </Animated.Text>
+            </View>
+
+            <View style={styles.textMask}>
+              <Animated.Text
+                style={[
+                  styles.wordmarkSubtitle,
+                  {
+                    color: colors.limeHighlight,
+                    opacity: wordmarkProgress,
+                    transform: [{ translateY: wordmarkTranslateY }],
+                  },
+                ]}
+              >
+                LEXICAL INSTRUMENT
+              </Animated.Text>
+            </View>
           </View>
         </View>
-      </View>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -371,6 +413,9 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 9999,
+  },
+  skipTouchable: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -401,66 +446,8 @@ const styles = StyleSheet.create({
     width: 120,
     height: 76,
   },
-  emblemOverlayImage: {
+  sliceLayer: {
     ...StyleSheet.absoluteFillObject,
-  },
-  articulatedRig: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  wingHalf: {
-    width: 90,
-    height: 56,
-    justifyContent: 'center',
-    gap: 5,
-  },
-  wingLeft: {
-    alignItems: 'flex-end',
-    paddingRight: 4,
-  },
-  wingRight: {
-    alignItems: 'flex-start',
-    paddingLeft: 4,
-  },
-  crestCore: {
-    width: 16,
-    height: 36,
-    backgroundColor: GARUDA_CRIMSON,
-    borderRadius: 6,
-  },
-  featherTop: {
-    width: 82,
-    height: 12,
-    backgroundColor: GARUDA_CRIMSON,
-    borderTopLeftRadius: 12,
-    borderBottomRightRadius: 4,
-    transform: [{ skewY: '-10deg' }],
-  },
-  featherMid: {
-    width: 64,
-    height: 9,
-    backgroundColor: GARUDA_CRIMSON,
-    borderTopLeftRadius: 9,
-    borderBottomRightRadius: 3,
-    opacity: 0.92,
-    transform: [{ skewY: '-6deg' }],
-  },
-  featherLow: {
-    width: 44,
-    height: 7,
-    backgroundColor: GARUDA_CRIMSON,
-    borderTopLeftRadius: 7,
-    borderBottomRightRadius: 2,
-    opacity: 0.82,
-  },
-  featherMirror: {
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 4,
-    borderBottomLeftRadius: 4,
-    transform: [{ skewY: '10deg' }],
   },
   shirorekhaRow: {
     flexDirection: 'row',

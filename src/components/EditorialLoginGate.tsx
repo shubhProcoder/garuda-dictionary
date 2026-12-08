@@ -1,8 +1,9 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  BackHandler,
   Easing,
   KeyboardAvoidingView,
   Platform,
@@ -146,7 +147,7 @@ export function EditorialLoginGate({
     return () => entrance.stop();
   }, [isVisible, isCheckingSession, reducedMotion, crestAnim, headlineAnim, fieldsAnim]);
 
-  const handleSignIn = () => {
+  const handleSignIn = useCallback(() => {
     if (submittingRef.current) return;
     submittingRef.current = true;
 
@@ -179,7 +180,19 @@ export function EditorialLoginGate({
         onAuthenticated?.();
       }
     });
-  };
+  }, [reducedMotion, fadeAnim, exitScale, onAuthenticated]);
+
+  useEffect(() => {
+    if (!isVisible || isCheckingSession) return;
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        handleSignIn();
+        return true;
+      }
+    );
+    return () => subscription.remove();
+  }, [isVisible, isCheckingSession, handleSignIn]);
 
   if (isCheckingSession || !isVisible) {
     return null;
